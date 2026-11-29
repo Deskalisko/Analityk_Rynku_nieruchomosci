@@ -1,4 +1,22 @@
 services:
+  postgres:
+    image: postgres:latest
+    container_name: analityk_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: analityk_nieruchomosci
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d analityk_nieruchomosci"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   laravel:
     build: ./laravel
     container_name: analityk_laravel
@@ -6,11 +24,28 @@ services:
       - "8000:8000"
     volumes:
       - ./laravel:/var/www/html
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
     command: php artisan serve --host=0.0.0.0 --port=8000
 
   python:
     build: ./python
     container_name: analityk_python
+    ports:
+      - "5000:5000"
     volumes:
       - ./python:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:123@postgres:5432/analityk_nieruchomosci
     tty: true
+
+volumes:
+  pgdata:
