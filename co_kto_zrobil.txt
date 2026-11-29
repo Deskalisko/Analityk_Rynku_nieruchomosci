@@ -2,3 +2,5 @@ dominik -> utworzenie repo, konfiguracja dockera i instalcja na nim php, laravel
 dominik -> przeniesienie calej bazy na dockera (analityk_postgres, port 5433, wolumen pgdata), konfiguracja laravela (pdo_pgsql, pgsql w Dockerfile i .env) i pythona (psycopg w requirements.txt i Dockerfile), dostosowanie backup_bazy.bat pod kontener dockera oraz aktualizacja readme
 dominik -> dodanie formatki latexa
 dominik -> konfiguracja GitHub Project
+dominik -> dodanie React(Vite 5173) do docker-compose.yml, CORS laravel (config/cors.php), dodanie bibliotek (flask, scikit-learn, pandas, numpy, scikit-fuzzy, joblib, shapely) do requirements pythona
+dominik -> readme - uruchomienie na innym komputerze

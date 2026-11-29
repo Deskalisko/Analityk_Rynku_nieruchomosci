@@ -1,1 +1,9 @@
 psycopg[binary]
+flask
+scikit-learn
+pandas
+numpy
+scikit-fuzzy
+packaging
+joblib
+shapely

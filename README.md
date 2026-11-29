@@ -22,21 +22,35 @@
 
 ## 2. Uruchomienie i obsługa (Docker)
 
-Uruchomienie całego projektu (`analityk_laravel`, `analityk_python`, `analityk_postgres`):
+Uruchomienie całego projektu z przebudową obrazów (po zmianach w `Dockerfile`, `requirements.txt`, `package.json`):
 
 ```powershell
 docker compose up -d --build
 ```
 
-Zatrzymanie kontenerów:
+uruchomienie (bez przebudowy):
+
+```powershell
+docker compose up -d
+```
+
+Zatrzymanie kontenerów (z zachowaniem danych w bazie `pgdata`):
 
 ```powershell
 docker compose down
 ```
 
+wstrzymanie / wznowienie kontenerów:
+
+```powershell
+docker compose stop
+docker compose start
+```
+
 Podgląd logów:
 
 ```powershell
+docker logs analityk_frontend
 docker logs analityk_laravel
 docker logs analityk_python
 docker logs analityk_postgres
@@ -100,3 +114,46 @@ Formatka dokumentacji technicznej w LaTeX znajduje się w folderze `Dokumentacja
 ## 6. Harmonogram i GitHub Project
 
 - **Tablica zadań i Roadmapa:** [GitHub Project #2](https://github.com/users/Deskalisko/projects/2) (widoki `Roadmap`, `Board`, `Backlog`; 7 etapów `M0–M6`, 3-poziomowy podział `Epik -> Moduł -> Zadanie`).
+
+---
+
+## 7. Pierwsze uruchomienie na nowym komputerze (po `git clone`)
+
+Uruchom Docker Desktop wykonaj kolejno w katalogu projektu:
+
+1. **Utwórz plik `.env` dla Laravela** (nie jest trzymany w repozytorium):
+
+   ```powershell
+   copy laravel\.env.example laravel\.env
+   ```
+
+   Upewnij się, że w `laravel\.env` masz ustawioną bazę PostgreSQL z Dockera:
+
+   ```env
+   DB_CONNECTION=pgsql
+   DB_HOST=postgres
+   DB_PORT=5432
+   DB_DATABASE=analityk_nieruchomosci
+   DB_USERNAME=postgres
+   DB_PASSWORD=123
+   ```
+
+2. **Zbuduj i uruchom wszystkie kontenery:**
+
+   ```powershell
+   docker compose up -d --build
+   ```
+
+3. **Zainstaluj zależności Laravela (`vendor/`), wygeneruj klucz i uruchom migracje:**
+
+   ```powershell
+   docker exec -it analityk_laravel composer install
+   docker exec -it analityk_laravel php artisan key:generate
+   docker exec -it analityk_laravel php artisan migrate
+   ```
+
+4. **Adresy lokalne po uruchomieniu:**
+   - **Frontend (React SPA):** `http://localhost:5173`
+   - **Backend API (Laravel):** `http://localhost:8000`
+   - **Serwis AI (Python Flask):** `http://localhost:5000`
+   - **PostgreSQL (z Windowsa / pgAdmin 4):** `localhost:5433` (baza `analityk_nieruchomosci`, user `postgres`, hasło `123`)
