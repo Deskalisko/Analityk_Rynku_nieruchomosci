@@ -1,3 +1,4 @@
 dominik -> utworzenie repo, konfiguracja dockera i instalcja na nim php, laravela oraz pythona
 dominik -> przeniesienie calej bazy na dockera (analityk_postgres, port 5433, wolumen pgdata), konfiguracja laravela (pdo_pgsql, pgsql w Dockerfile i .env) i pythona (psycopg w requirements.txt i Dockerfile), dostosowanie backup_bazy.bat pod kontener dockera oraz aktualizacja readme
 dominik -> dodanie formatki latexa
+dominik -> konfiguracja GitHub Project

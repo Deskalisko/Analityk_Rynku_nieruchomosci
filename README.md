@@ -2,7 +2,7 @@
 
 **Autorzy:**
 
-- Dominik Kuraś
+- Dominik Kuraś (lider)
 - Nikolas Kida
 - Kamil Kopczyk
 
@@ -94,3 +94,9 @@ Jeśli chcesz przeglądać bazę graficznie z Windowsa (łącząc się do Docker
 ## 5. Dokumentacja (LaTeX)
 
 Formatka dokumentacji technicznej w LaTeX znajduje się w folderze `Dokumentacja/` (kompilowana lokalnie).
+
+---
+
+## 6. Harmonogram i GitHub Project
+
+- **Tablica zadań i Roadmapa:** [GitHub Project #2](https://github.com/users/Deskalisko/projects/2) (widoki `Roadmap`, `Board`, `Backlog`; 7 etapów `M0–M6`, 3-poziomowy podział `Epik -> Moduł -> Zadanie`).
