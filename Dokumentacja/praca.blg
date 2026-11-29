@@ -1,0 +1,74 @@
+This is BibTeX, Version 0.99e
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: praca.aux
+Reallocating 'name_of_file' (item size: 1) to 25 items.
+A level-1 auxiliary file: chapters/abstract-pl.aux
+Reallocating 'name_of_file' (item size: 1) to 25 items.
+A level-1 auxiliary file: chapters/abstract-en.aux
+Reallocating 'name_of_file' (item size: 1) to 24 items.
+A level-1 auxiliary file: chapters/chapter001.aux
+Reallocating 'name_of_file' (item size: 1) to 24 items.
+A level-1 auxiliary file: chapters/chapter002.aux
+Reallocating 'name_of_file' (item size: 1) to 24 items.
+A level-1 auxiliary file: chapters/chapter003.aux
+Reallocating 'name_of_file' (item size: 1) to 9 items.
+The style file: plainurl.bst
+Reallocating 'name_of_file' (item size: 1) to 13 items.
+Reallocating 'glb_str_end' (item size: 4) to 20 items.
+Reallocating 'glb_str_ptr' (item size: 4) to 20 items.
+Reallocating 'global_strs' (item size: 1) to 4000000 items.
+Reallocating 'singl_function' (item size: 4) to 100 items.
+Reallocating 'singl_function' (item size: 4) to 100 items.
+Database file #1: bibliografia.bib
+Warning--to sort, need author or key in Overleaf
+Warning--to sort, need author or key in PrismExample
+Warning--to sort, need author or key in PapeeriaExample
+Warning--to sort, need author or key in LatexYT
+Warning--to sort, need author or key in TeXstudioEditor
+Warning--to sort, need author or key in MiKTeX
+Warning--to sort, need author or key in Tex
+Warning--to sort, need author or key in MacTeX
+Warning--to sort, need author or key in example2024
+Warning--to sort, need author or key in MendeleyExample
+You've used 17 entries,
+            2943 wiz_defined-function locations,
+            737 strings with 7737 characters,
+and the built_in function-call counts, 6000 in all, are:
+= -- 625
+> -- 163
+< -- 0
++ -- 70
+- -- 46
+* -- 264
+:= -- 770
+add.period$ -- 54
+call.type$ -- 17
+change.case$ -- 72
+chr.to.int$ -- 0
+cite$ -- 27
+duplicate$ -- 151
+empty$ -- 670
+format.name$ -- 46
+if$ -- 1678
+int.to.chr$ -- 0
+int.to.str$ -- 17
+missing$ -- 8
+newline$ -- 91
+num.names$ -- 12
+pop$ -- 210
+preamble$ -- 1
+purify$ -- 58
+quote$ -- 0
+skip$ -- 460
+stack$ -- 0
+substring$ -- 158
+swap$ -- 25
+text.length$ -- 12
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 64
+warning$ -- 10
+while$ -- 15
+width$ -- 19
+write$ -- 187
+(There were 10 warnings)

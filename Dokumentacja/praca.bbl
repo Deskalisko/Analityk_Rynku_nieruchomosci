@@ -1,0 +1,106 @@
+\begin{thebibliography}{10}
+
+\bibitem{MendeleyExample}
+Mendeley - homepage.
+\newblock \url{https://www.papeeria.com/}, 2024.
+\newblock Data dostępu: 2024-09-16.
+
+\bibitem{example2024}
+Title of the webpage.
+\newblock \url{https://www.example.com}, 2024.
+\newblock Data dostępu: 2024-09-16.
+
+\bibitem{MacTeX}
+The mactex-2026 distribution.
+\newblock \url{https://www.tug.org/mactex/}, 2026.
+\newblock Data dostępu: 2026-10-12.
+
+\bibitem{MiKTeX}
+Miktex project page.
+\newblock \url{https://miktex.org/}, 2026.
+\newblock Data dostępu: 2026-10-12.
+
+\bibitem{Overleaf}
+Overleaf, online latex editor.
+\newblock \url{https://www.overleaf.com/}, 2026.
+\newblock [Dostęp: 12.10.2026].
+
+\bibitem{PapeeriaExample}
+Papeeria: online latex editor.
+\newblock \url{https://www.mendeley.com/}, 2026.
+\newblock Data dostępu: 2026-10-12.
+
+\bibitem{PrismExample}
+Prism - ai latex editor.
+\newblock \url{https://prism.openai.com/}, 2026.
+\newblock Data dostępu: 2026-10-12.
+
+\bibitem{Tex}
+Tex live.
+\newblock \url{https://www.tug.org/texlive/}, 2026.
+\newblock Data dostępu: 2026-10-12.
+
+\bibitem{TeXstudioEditor}
+Texstudio - a latex editor.
+\newblock \url{https://www.texstudio.org/}, 2026.
+\newblock Data dostępu: 2026-10-12.
+
+\bibitem{LatexYT}
+Zainstaluj latex workshop i skompiluj pdf w vscode latex (windows) - youtube.
+\newblock \url{https://www.youtube.com/watch?v=4lyHIQl4VM8}, 2026.
+\newblock Data dostępu: 2026-10-12.
+
+\bibitem{ARM06}
+Ada Europe.
+\newblock {\em Ada Reference Manual {ISO}/{IEC} 8652:200y({E}) {E}d. 3}, 2006.
+
+\bibitem{COCCHIERI2026131725}
+Alessio Cocchieri, Giacomo Frisoni, Francesco Zangrillo, Luca Ragazzi,
+  Marcos~Martínez Galindo, Giuseppe Tagliavini, and Gianluca Moro.
+\newblock Openbioner-v2: A suite of lightweight models for zero-shot medical
+  named entity recognition via type descriptions.
+\newblock {\em Expert Systems with Applications}, 318:131725, 2026.
+\newblock URL:
+  \url{https://www.sciencedirect.com/science/article/pii/S095741742600638X},
+  \href {https://doi.org/10.1016/j.eswa.2026.131725}
+  {\path{doi:10.1016/j.eswa.2026.131725}}.
+
+\bibitem{Dil00}
+A.~Diller.
+\newblock {\em LaTeX wiersz po wierszu}.
+\newblock Wydawnictwo Helion, Gliwice, 2000.
+
+\bibitem{PeDa04}
+Anne~E. Haxthausen, Jan Peleska, and Sebastian Kinder.
+\newblock A formal approach for the construction and verification of railway
+  control systems.
+\newblock {\em Form. Asp. Comput.}, 23(2):191--219, March 2011.
+\newblock \href {https://doi.org/10.1007/s00165-009-0143-6}
+  {\path{doi:10.1007/s00165-009-0143-6}}.
+
+\bibitem{Lam92}
+L.~Lamport.
+\newblock {\em LaTeX system przygotowywania dokumentów}.
+\newblock Wydawnictwo Ariel, Kraków, 1992.
+
+\bibitem{app14177462}
+Alexander Sieradzki, Jakub Bednarek, Albina Jegorowa, and Jarosław Kurek.
+\newblock Explainable ai (xai) techniques for convolutional neural
+  network-based classification of drilled holes in melamine faced chipboard.
+\newblock {\em Applied Sciences}, 14(17), 2024.
+\newblock URL: \url{https://www.mdpi.com/2076-3417/14/17/7462}, \href
+  {https://doi.org/10.3390/app14177462} {\path{doi:10.3390/app14177462}}.
+
+\bibitem{WEI2026131611}
+Yanan Wei, Zhenpeng Chen, Bin Jing, Yilu Shou, Ruijuan Dong, Beier Qi, and
+  Haiyun Li.
+\newblock An enhanced graph convolutional network with bidirectional
+  cooperative cross-attention for early diagnosis of alzheimer's disease using
+  multi-scale functional connectivity and structural connectivity.
+\newblock {\em Expert Systems with Applications}, 315:131611, 2026.
+\newblock URL:
+  \url{https://www.sciencedirect.com/science/article/pii/S0957417426005245},
+  \href {https://doi.org/10.1016/j.eswa.2026.131611}
+  {\path{doi:10.1016/j.eswa.2026.131611}}.
+
+\end{thebibliography}

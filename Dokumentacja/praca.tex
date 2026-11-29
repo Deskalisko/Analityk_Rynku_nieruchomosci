@@ -1,0 +1,147 @@
+%==============================================================================
+% Praca dyplomowa (UR) — plik główny
+%==============================================================================
+
+\documentclass{urdpl}
+
+%------------------------------------------------------------------------------
+% JĘZYK / KODOWANIE (pdfLaTeX)
+%------------------------------------------------------------------------------
+\usepackage[main=polish,english]{babel}
+\usepackage[utf8]{inputenc} % tylko pdfLaTeX
+
+%------------------------------------------------------------------------------
+% MATEMATYKA
+%------------------------------------------------------------------------------
+\usepackage{mathtools}
+
+
+%------------------------------------------------------------------------------
+% HYPERLINKI
+%------------------------------------------------------------------------------
+\usepackage[hidelinks]{hyperref}
+
+%------------------------------------------------------------------------------
+% FLOATY (tylko jeśli używasz [H])
+%------------------------------------------------------------------------------
+\usepackage{float}
+
+%------------------------------------------------------------------------------
+% TABELE (wg potrzeby)
+%------------------------------------------------------------------------------
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage[flushleft]{threeparttable}
+
+%------------------------------------------------------------------------------
+% PODKREŚLANIE + NUMERY LINII (opcjonalnie)
+%------------------------------------------------------------------------------
+\usepackage[normalem]{ulem}
+\usepackage{lineno}
+
+%------------------------------------------------------------------------------
+% CYTOWANIA
+%------------------------------------------------------------------------------
+\usepackage{csquotes}
+
+%------------------------------------------------------------------------------
+% METADANE PRACY (dla urdpl.cls)
+%------------------------------------------------------------------------------
+\author{Jan Kowalski}
+\shortauthor{J. Kowalski}
+\noAlbum{12345}
+
+\titlePL{Przygotowanie pracy dyplomowej w~systemie~\LaTeX}
+\titleEN{Thesis in \LaTeX} % Podajemy tytuł w obu językach
+
+\shorttitlePL{Przygotowanie bardzo długiej i pasjonującej pracy dyplomowej w~systemie~\LaTeX}
+\shorttitleEN{Preparation of a long and fascinating thesis in \LaTeX}
+
+\thesistype{Praca inżynierska}
+\thesisDone{Promotor pracy: }
+\supervisor{dr Jan Nowak}
+
+\degreeprogramme{Informatyka}
+
+\date{202X}
+
+\department{Instytut Informatyki}
+\faculty{Wydział Nauk Ścisłych i Technicznych}
+
+\acknowledgements{Serdecznie dziękuję \dots } % dowolnośc mozńa usunąć
+
+%==============================================================================
+\begin{document}
+%==============================================================================
+
+
+%------------------------------------------------------------------------------
+% Strona tytułowa + podziękowania
+%------------------------------------------------------------------------------
+\titlepages
+
+
+%------------------------------------------------------------------------------
+% Streszczenie (PL) – NIE dodajemy do spisu treści
+%------------------------------------------------------------------------------
+ 
+\cleardoublepage
+\selectlanguage{polish}
+\include{chapters/abstract-pl}
+
+%------------------------------------------------------------------------------
+% Abstract (EN) – NIE dodajemy do spisu treści
+%------------------------------------------------------------------------------
+ 
+\cleardoublepage
+\selectlanguage{english}
+\include{chapters/abstract-en}
+
+%------------------------------------------------------------------------------
+% Spis treści
+%------------------------------------------------------------------------------
+\selectlanguage{polish}
+\tableofcontents
+
+\clearpage
+\linenumbers % jeśli nie chcesz numerów linii w całości, usuń lub przenieś
+
+%------------------------------------------------------------------------------
+% Rozdziały
+%------------------------------------------------------------------------------
+\include{chapters/chapter001}
+\include{chapters/chapter002}
+\include{chapters/chapter003}
+
+
+%------------------------------------------------------------------------------
+% Bibliografia (przed spisami)
+%------------------------------------------------------------------------------
+
+\cleardoublepage
+\begingroup
+  \addcontentsline{toc}{chapter}{Bibliografia}
+  \bibliographystyle{plainurl}
+  \bibliography{bibliografia}
+\endgroup
+
+%------------------------------------------------------------------------------
+% Spisy
+%------------------------------------------------------------------------------
+
+\cleardoublepage
+\addcontentsline{toc}{chapter}{Spis rysunków}
+\listoffigures
+
+\cleardoublepage
+\addcontentsline{toc}{chapter}{Spis tabel}
+\listoftables
+
+\cleardoublepage
+\addcontentsline{toc}{chapter}{Spis listingów}
+\lstlistoflistings
+
+
+
+
+\end{document}

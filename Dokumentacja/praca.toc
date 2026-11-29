@@ -1,0 +1,36 @@
+\babel@toc {polish}{}\relax 
+\babel@toc {polish}{}\relax 
+\babel@toc {english}{}\relax 
+\babel@toc {polish}{}\relax 
+\contentsline {chapter}{\numberline {1}Wprowadzenie}{8}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Cele pracy}{8}{section.1.1}%
+\contentsline {subsection}{\numberline {1.1.1}Jakiś tytuł}{8}{subsection.1.1.1}%
+\contentsline {subsubsection}{\numberline {1.1.1.1}Jakiś tytuł w subsubsection}{8}{subsubsection.1.1.1.1}%
+\contentsline {subsection}{\numberline {1.1.2}Jakiś tytuł 2}{8}{subsection.1.1.2}%
+\contentsline {section}{\numberline {1.2}Zawartość pracy}{8}{section.1.2}%
+\contentsline {chapter}{\numberline {2}Pierwszy dokument}{9}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Struktura dokumentu}{9}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Kompilacja}{9}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Narzędzia}{10}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}Edytory online}{10}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.3.2}Edytory lokalne (offline)}{11}{subsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.3.3}Dystrybucje systemu LaTeX}{12}{subsection.2.3.3}%
+\contentsline {subsection}{\numberline {2.3.4}Narzędzia do zarządzania bibliografią}{13}{subsection.2.3.4}%
+\contentsline {subsection}{\numberline {2.3.5}Wybór odpowiedniego środowiska}{14}{subsection.2.3.5}%
+\contentsline {section}{\numberline {2.4}Przygotowanie dokumentu}{14}{section.2.4}%
+\contentsline {chapter}{\numberline {3}Przykłady elementów pracy dyplomowej}{16}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Struktura (układ) pracy dyplomowej}{16}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Listy punktowane i numerowane}{17}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Formatowanie liczb}{17}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Rysunki, tabele, schematy i wykresy}{18}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}Rysunki}{19}{subsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.4.2}Edytor grafiki wektorowej Ipe}{20}{subsection.3.4.2}%
+\contentsline {subsection}{\numberline {3.4.3}Tabele}{22}{subsection.3.4.3}%
+\contentsline {section}{\numberline {3.5}Wzory matematyczne}{24}{section.3.5}%
+\contentsline {section}{\numberline {3.6}Code Listing}{25}{section.3.6}%
+\contentsline {subsection}{\numberline {3.6.1}Style i kolory kodu}{26}{subsection.3.6.1}%
+\contentsline {section}{\numberline {3.7}Cytowania literatury}{27}{section.3.7}%
+\contentsline {chapter}{Bibliografia}{29}{section.3.7}%
+\contentsline {chapter}{Spis rysunków}{30}{chapter*.7}%
+\contentsline {chapter}{Spis tabel}{31}{chapter*.7}%
+\contentsline {chapter}{Spis listingów}{32}{chapter*.7}%
