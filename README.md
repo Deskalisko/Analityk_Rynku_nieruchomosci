@@ -88,3 +88,9 @@ Jeśli chcesz przeglądać bazę graficznie z Windowsa (łącząc się do Docker
   winget install -e --id PostgreSQL.pgAdmin
   ```
 - **Lokalny PostgreSQL 19.0** (opcjonalnie, używany na innych projektach — port `5432`, więc nie koliduje z Dockerem na `5433`; [pobranie EDB](https://www.enterprisedb.com/downloads/postgres-postgresql-downloads))
+
+---
+
+## 5. Dokumentacja (LaTeX)
+
+Formatka dokumentacji technicznej w LaTeX znajduje się w folderze `Dokumentacja/` (kompilowana lokalnie).
