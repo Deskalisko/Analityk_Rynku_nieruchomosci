@@ -1,29 +1,26 @@
 @echo off
 chcp 65001 > nul
-echo Tworzenie backupu bazy danych (bez komentarzy systemowych)...
+echo Tworzenie backupu bazy danych z kontenera Docker (bez komentarzy systemowych)...
 
+set CONTAINER_NAME=analityk_postgres
 set PGPASSWORD=123
-
 set DB_NAME=analityk_nieruchomosci
-::baza nie jest jeszcze utworzona
 set DB_USER=postgres
 
-::ścieżka docelowa
+::docelowa ścieżka
 set BACKUP_FILE="%~dp0backup_analityk_nieruchomosci.sql"
 
-::pg_dump.exe
-set PG_DUMP="C:\Program Files\PostgreSQL\19\bin\pg_dump.exe"
-if not exist %PG_DUMP% set PG_DUMP="C:\Program Files\PostgreSQL\18\bin\pg_dump.exe"
-if not exist %PG_DUMP% set PG_DUMP="E:\Program Files\PostgreSQL\18\bin\pg_dump.exe"
-if not exist %PG_DUMP% set PG_DUMP="C:\Program Files\PostgreSQL\17\bin\pg_dump.exe"
-if not exist %PG_DUMP% set PG_DUMP="C:\Program Files\PostgreSQL\16\bin\pg_dump.exe"
+:: Sprawdzenie czy kontener działa
+docker ps --format "{{.Names}}" | findstr /X /C:"%CONTAINER_NAME%" > nul
+if %ERRORLEVEL% neq 0 (
+    echo BLAD! Kontener %CONTAINER_NAME% nie jest uruchomiony.
+    echo Uruchom go poleceniem: docker compose up -d
+    pause
+    exit /b 1
+)
 
-:: ZMIANA TUTAJ:
-:: Usunąłem "-f %BACKUP_FILE%" i dodałem przekierowanie przez potok "| findstr"
-:: /V - wypisz linie, które NIE pasują
-:: /B - szukaj wzorca na początku linii
-:: /C:"--" - szukaj ciągu znaków "--"
-%PG_DUMP% -U %DB_USER% -d %DB_NAME% --clean --if-exists --no-comments | findstr /V /B /C:"--" > %BACKUP_FILE%
+::baza bezposrednio z kontenera Docker (bez lokalnego pg_dump)
+docker exec -e PGPASSWORD=%PGPASSWORD% %CONTAINER_NAME% pg_dump -U %DB_USER% -d %DB_NAME% --clean --if-exists --no-comments | findstr /V /B /C:"--" > %BACKUP_FILE%
 
 if %ERRORLEVEL% equ 0 (
     echo.
@@ -32,6 +29,6 @@ if %ERRORLEVEL% equ 0 (
     timeout /t 1 > nul
 ) else (
     echo.
-    echo BLAD! Sprawdz sciezke do PostgreSQL lub haslo.
+    echo BLAD! Nie udalo sie wykonac backupu bazy %DB_NAME% z kontenera %CONTAINER_NAME%.
     pause
 )

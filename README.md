@@ -1,6 +1,7 @@
 # Analityk Rynku Nieruchomości
 
 **Autorzy:**
+
 - Dominik Kuraś
 - Nikolas Kida
 - Kamil Kopczyk
@@ -19,94 +20,71 @@
 
 ---
 
-## 2. Uruchomienie projektu (Docker)
+## 2. Uruchomienie i obsługa (Docker)
 
-Uruchomienie wszystkich kontenerów w tle (`laravel`, `python`, `postgres`):
+Uruchomienie całego projektu (`analityk_laravel`, `analityk_python`, `analityk_postgres`):
+
 ```powershell
 docker compose up -d --build
 ```
 
-Zatrzymanie i usunięcie kontenerów:
+Zatrzymanie kontenerów:
+
 ```powershell
 docker compose down
 ```
 
-Podgląd logów wybranego kontenera:
+Podgląd logów:
+
 ```powershell
 docker logs analityk_laravel
 docker logs analityk_python
 docker logs analityk_postgres
 ```
 
+Migracje Laravela w kontenerze:
+
+```powershell
+docker exec -it analityk_laravel php artisan migrate
+```
+
 Jednorazowa instalacja Laravela 13 (już wykonana w repozytorium):
+
 ```powershell
 docker compose run --rm --no-deps laravel bash -c "composer create-project laravel/laravel:^13.0 temp_app && shopt -s dotglob && mv temp_app/* . && rm -rf temp_app"
 ```
 
 ---
 
-## 3. Baza danych PostgreSQL
+## 3. Baza danych PostgreSQL (Docker)
 
-**Lokalna wersja na środowisku dev:** `PostgreSQL 19.0` + `pgAdmin 4 (9.19)` + `PostGIS 3.7.0` + `psqlODBC`
+Baza startuje automatycznie w kontenerze `analityk_postgres`:
 
-Masz dwie opcje pracy z bazą:
-
-### Opcja A: Tylko Docker (bez instalacji lokalnej)
-Kontener `analityk_postgres` startuje automatycznie po `docker compose up -d --build`:
-- **Host:** `localhost`
-- **Port:** `5433` (na zewnątrz, żeby nie kolidował z lokalnym PostgreSQL na `5432`)
+- **Host wewnątrz Dockera (Laravel / Python):** `postgres`, port `5432`
+- **Host z Windowsa (np. pgAdmin 4):** `localhost`, port `5433`
 - **Baza:** `analityk_nieruchomosci`
 - **User / Hasło:** `postgres` / `123`
 
-### Opcja B: Instalacja lokalna z terminala (bez klikania)
+Wejście do bazy z terminala (przez kontener — bez lokalnego `psql`):
 
-1. **Instalacja PostgreSQL (PowerShell / winget):**
-   ```powershell
-   winget install -e --id PostgreSQL.PostgreSQL.18
-   ```
-   *(Opcjonalnie: jeśli pobierzesz nowszy instalator `.exe` z [EnterpriseDB](https://www.enterprisedb.com/downloads/postgres-postgresql-downloads), możesz go zainstalować cicho z terminala:)*
-   ```powershell
-   .\postgresql-19.0-2-windows-x64.exe --mode unattended --superpassword 123 --serverport 5432
-   ```
-
-2. **Instalacja pgAdmin 4 (opcjonalnie):**
-   ```powershell
-   winget install -e --id PostgreSQL.pgAdmin
-   ```
-
-3. **Dodanie `psql` i `pg_dump` do `PATH` (PowerShell, dla wersji 19):**
-   ```powershell
-   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";C:\Program Files\PostgreSQL\19\bin", "User")
-   ```
-   *(Po zmianie otwórz nowy terminal, żeby odświeżyć `PATH`.)*
-
-4. **Sprawdzenie wersji i usługi Windows:**
-   ```powershell
-   psql --version
-   Get-Service *postgres*
-   ```
-
----
-
-## 4. Połączenie, Python i Backup
-
-### Połączenie z bazą przez terminal (`psql`)
-- **Lokalny PostgreSQL (port `5432`):**
-  ```powershell
-  psql -U postgres -h localhost -p 5432
-  ```
-- **PostgreSQL w Dockerze (port `5433`):**
-  ```powershell
-  psql -U postgres -h localhost -p 5433 -d analityk_nieruchomosci
-  ```
-
-### Sterownik PostgreSQL dla Pythona (lokalny `.venv`)
 ```powershell
-pip install "psycopg[binary]"
+docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci
 ```
 
-### Backup bazy danych
-Skrypt tworzy czysty plik `.sql` bez komentarzy systemowych:
+Backup bazy z kontenera Docker (zapisuje czysty plik `.sql` w folderze projektu):
+
 ```powershell
 .\backup_bazy.bat
 ```
+
+---
+
+## 4. Opcjonalne narzędzia lokalne na Windowsa
+
+Jeśli chcesz przeglądać bazę graficznie z Windowsa (łącząc się do Dockera na `localhost:5433`):
+
+- **pgAdmin 4** (instalacja z PowerShella bez klikania):
+  ```powershell
+  winget install -e --id PostgreSQL.pgAdmin
+  ```
+- **Lokalny PostgreSQL 19.0** (opcjonalnie, używany na innych projektach — port `5432`, więc nie koliduje z Dockerem na `5433`; [pobranie EDB](https://www.enterprisedb.com/downloads/postgres-postgresql-downloads))
