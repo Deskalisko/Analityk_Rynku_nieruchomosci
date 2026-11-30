@@ -16,7 +16,7 @@
   ```powershell
   wsl --install
   ```
-- **Docker Desktop** (wersja `4.99`) — [instrukcja instalacji na Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
+- **Docker Desktop** (wersja `4.99`) – <a href="https://docs.docker.com/desktop/setup/install/windows-install/" target="_blank" rel="noopener noreferrer">instrukcja instalacji na Windows</a>
 
 ---
 
