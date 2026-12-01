@@ -4,3 +4,4 @@ dominik -> dodanie formatki latexa
 dominik -> konfiguracja GitHub Project
 dominik -> dodanie React(Vite 5173) do docker-compose.yml, CORS laravel (config/cors.php), dodanie bibliotek (flask, scikit-learn, pandas, numpy, scikit-fuzzy, joblib, shapely) do requirements pythona
 dominik -> readme - uruchomienie na innym komputerze
+kamil -> etap 1: dane geojson osiedli rzeszowa, generator ofert w pythonie, migracje postgresql, modele eloquent i seedery w laravelu

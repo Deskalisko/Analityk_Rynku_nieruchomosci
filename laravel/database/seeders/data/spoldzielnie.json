@@ -1,0 +1,60 @@
+[
+  {
+    "nazwa": "Rzeszowska Spółdzielnia Mieszkaniowa",
+    "skrot": "RSM",
+    "aktualny_czynsz_m2": 9.80,
+    "strona_www": "https://www.rsm.rzeszow.pl",
+    "osiedla": [
+      "Baranówka",
+      "1000-lecia",
+      "Śródmieście",
+      "Kmity",
+      "Staroniwa"
+    ]
+  },
+  {
+    "nazwa": "Spółdzielnia Mieszkaniowa Nowe Miasto",
+    "skrot": "SM Nowe Miasto",
+    "aktualny_czynsz_m2": 10.40,
+    "strona_www": "https://www.smnowemiasto.pl",
+    "osiedla": [
+      "Nowe Miasto",
+      "Drabinianka",
+      "Zalesie"
+    ]
+  },
+  {
+    "nazwa": "Spółdzielnia Mieszkaniowa Projektant",
+    "skrot": "SM Projektant",
+    "aktualny_czynsz_m2": 9.20,
+    "strona_www": "https://www.projektant.rzeszow.pl",
+    "osiedla": [
+      "Projektant (Przybyszówka)",
+      "Baranówka",
+      "Staroniwa"
+    ]
+  },
+  {
+    "nazwa": "Miejski Zarząd Budynków Mieszkalnych w Rzeszowie",
+    "skrot": "MZBM Rzeszów",
+    "aktualny_czynsz_m2": 8.90,
+    "strona_www": "https://www.mzbm.rzeszow.pl",
+    "osiedla": [
+      "Śródmieście",
+      "Staromieście",
+      "Pobitno"
+    ]
+  },
+  {
+    "nazwa": "Spółdzielnia Mieszkaniowa Zodiak",
+    "skrot": "SM Zodiak",
+    "aktualny_czynsz_m2": 8.60,
+    "strona_www": "https://www.smzodiak.pl",
+    "osiedla": [
+      "Słocina",
+      "Zalesie",
+      "Pobitno",
+      "Staromieście"
+    ]
+  }
+]

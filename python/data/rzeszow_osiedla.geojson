@@ -1,0 +1,269 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Śródmieście",
+        "srednia_cena_m2": 11200.0,
+        "centrum_lat": 50.0375,
+        "centrum_lon": 22.0055
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [21.996, 50.033],
+          [22.006, 50.031],
+          [22.015, 50.034],
+          [22.016, 50.041],
+          [22.008, 50.044],
+          [21.998, 50.043],
+          [21.995, 50.038],
+          [21.996, 50.033]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Baranówka",
+        "srednia_cena_m2": 9100.0,
+        "centrum_lat": 50.0500,
+        "centrum_lon": 21.9770
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [21.965, 50.045],
+          [21.976, 50.043],
+          [21.989, 50.045],
+          [21.990, 50.053],
+          [21.981, 50.057],
+          [21.968, 50.055],
+          [21.964, 50.050],
+          [21.965, 50.045]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Nowe Miasto",
+        "srednia_cena_m2": 10100.0,
+        "centrum_lat": 50.0235,
+        "centrum_lon": 22.0130
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [22.003, 50.019],
+          [22.014, 50.017],
+          [22.023, 50.020],
+          [22.024, 50.027],
+          [22.016, 50.030],
+          [22.005, 50.029],
+          [22.002, 50.024],
+          [22.003, 50.019]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Drabinianka",
+        "srednia_cena_m2": 10300.0,
+        "centrum_lat": 50.0090,
+        "centrum_lon": 22.0085
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [21.996, 50.004],
+          [22.008, 50.002],
+          [22.020, 50.005],
+          [22.022, 50.012],
+          [22.014, 50.016],
+          [22.001, 50.015],
+          [21.995, 50.009],
+          [21.996, 50.004]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Słocina",
+        "srednia_cena_m2": 9500.0,
+        "centrum_lat": 50.0230,
+        "centrum_lon": 22.0500
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [22.036, 50.016],
+          [22.050, 50.014],
+          [22.063, 50.018],
+          [22.065, 50.026],
+          [22.055, 50.032],
+          [22.040, 50.030],
+          [22.035, 50.023],
+          [22.036, 50.016]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Zalesie",
+        "srednia_cena_m2": 9350.0,
+        "centrum_lat": 50.0070,
+        "centrum_lon": 22.0380
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [22.025, 50.002],
+          [22.039, 50.001],
+          [22.051, 50.004],
+          [22.052, 50.010],
+          [22.042, 50.013],
+          [22.028, 50.012],
+          [22.024, 50.007],
+          [22.025, 50.002]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Pobitno",
+        "srednia_cena_m2": 9250.0,
+        "centrum_lat": 50.0440,
+        "centrum_lon": 22.0315
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [22.019, 50.038],
+          [22.032, 50.036],
+          [22.044, 50.040],
+          [22.045, 50.048],
+          [22.034, 50.052],
+          [22.021, 50.050],
+          [22.018, 50.044],
+          [22.019, 50.038]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Projektant (Przybyszówka)",
+        "srednia_cena_m2": 9600.0,
+        "centrum_lat": 50.0420,
+        "centrum_lon": 21.9460
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [21.931, 50.036],
+          [21.946, 50.034],
+          [21.961, 50.037],
+          [21.962, 50.046],
+          [21.950, 50.050],
+          [21.935, 50.048],
+          [21.930, 50.042],
+          [21.931, 50.036]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Staromieście",
+        "srednia_cena_m2": 9200.0,
+        "centrum_lat": 50.0645,
+        "centrum_lon": 22.0100
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [21.996, 50.058],
+          [22.011, 50.057],
+          [22.024, 50.060],
+          [22.025, 50.069],
+          [22.013, 50.072],
+          [21.999, 50.070],
+          [21.995, 50.064],
+          [21.996, 50.058]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Kmity",
+        "srednia_cena_m2": 9300.0,
+        "centrum_lat": 50.0365,
+        "centrum_lon": 21.9815
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [21.971, 50.032],
+          [21.982, 50.031],
+          [21.992, 50.034],
+          [21.993, 50.040],
+          [21.984, 50.042],
+          [21.973, 50.041],
+          [21.970, 50.036],
+          [21.971, 50.032]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "1000-lecia",
+        "srednia_cena_m2": 9400.0,
+        "centrum_lat": 50.0505,
+        "centrum_lon": 22.0035
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [21.993, 50.046],
+          [22.004, 50.045],
+          [22.014, 50.047],
+          [22.015, 50.054],
+          [22.006, 50.056],
+          [21.995, 50.055],
+          [21.992, 50.050],
+          [21.993, 50.046]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nazwa": "Staroniwa",
+        "srednia_cena_m2": 9200.0,
+        "centrum_lat": 50.0245,
+        "centrum_lon": 21.9720
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [21.959, 50.020],
+          [21.972, 50.019],
+          [21.985, 50.022],
+          [21.986, 50.028],
+          [21.975, 50.030],
+          [21.962, 50.029],
+          [21.958, 50.024],
+          [21.959, 50.020]
+        ]]
+      }
+    }
+  ]
+}
