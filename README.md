@@ -104,6 +104,15 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    ```powershell
    docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT (SELECT COUNT(*) FROM osiedla) AS osiedla, (SELECT COUNT(*) FROM spoldzielnie) AS spoldzielnie, (SELECT COUNT(*) FROM uzytkownicy) AS uzytkownicy, (SELECT COUNT(*) FROM ogloszenia) AS ogloszenia, (SELECT COUNT(*) FROM ulubione) AS ulubione, (SELECT COUNT(*) FROM zgloszenia_czynszu) AS zgloszenia;"
    ```
+6. **Przetestuj moduł przygotowania danych AI (`#21` — podgląd dla developera przed podpięciem pod API Flaska):**
+   - Podgląd wczytania ofert z PostgreSQL i podziału 80/20 (`120` train / `30` test, `15` cech po One-Hot Encoding, macierz `(150, 4)` pod klastrowanie):
+   ```powershell
+   docker exec analityk_python python preprocessing.py
+   ```
+   - Testy automatyczne (`unittest`):
+   ```powershell
+   docker exec analityk_python python -m unittest discover -s tests -v
+   ```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
