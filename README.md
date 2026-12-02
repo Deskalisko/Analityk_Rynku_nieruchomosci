@@ -88,26 +88,30 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    - React: `http://localhost:5173`
    - Laravel: `http://localhost:8000/up`
    - Flask AI: `http://localhost:5000/health` (zwraca `{"status":"healthy"}`)
-3. **Uruchom testy automatyczne Laravela** (sprawdzają wszystkie migracje, relacje modeli, seedery i obecność 753 ofert):
+3. **Uruchom testy automatyczne Laravela** (sprawdzaj migracje, relacje modeli, seedery, zdjęcia Wikimedia i obecność ofert):
    ```powershell
    docker exec -it analityk_laravel php artisan test
    ```
-4. **Przetestuj generator danych Rzeszowa w Pythonie** (generuje oferty w granicach osiedli, w tym takze oferty bez spółdzielni i anomalie, i aktualizuje dane seedera Laravela):
+4. **Przetestuj generator danych Rzeszowa w Pythonie** (generuje 150 ofert — 140 standardowych + 10 anomalii — w granicach 12 osiedli, w tym 24 bez spółdzielni, z realistycznymi opisami i 150 unikalnymi linkami Wikimedia, i aktualizuje dane seedera Laravela):
    ```powershell
    docker exec -it analityk_python python generator_ofert.py
    ```
+   Opcjonalnie możesz odświeżyć linki Wikimedia bezpośrednio z API w Laravelu (`cURL` + `Api-User-Agent`, pomija lokalne uploady użytkowników):
+   ```powershell
+   docker exec -it analityk_laravel php artisan db:seed --class=UpdateUniqueImagesSeeder
+   ```
 5. **Podejrzyj wyseedowane tabele w PostgreSQL**:
    ```powershell
-   docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT (SELECT COUNT(*) FROM osiedla) AS osiedla, (SELECT COUNT(*) FROM spoldzielnie) AS spoldzielnie, (SELECT COUNT(*) FROM uzytkownicy) AS uzytkownicy, (SELECT COUNT(*) FROM ogloszenia) AS ogloszenia, (SELECT COUNT(*) FROM zgloszenia_czynszu) AS zgloszenia;"
+   docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT (SELECT COUNT(*) FROM osiedla) AS osiedla, (SELECT COUNT(*) FROM spoldzielnie) AS spoldzielnie, (SELECT COUNT(*) FROM uzytkownicy) AS uzytkownicy, (SELECT COUNT(*) FROM ogloszenia) AS ogloszenia, (SELECT COUNT(*) FROM ulubione) AS ulubione, (SELECT COUNT(*) FROM zgloszenia_czynszu) AS zgloszenia;"
    ```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
-Seeder tworzy w tabeli `uzytkownicy` gotowe konta testowe (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):
+Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):
 
 - **`admin@analityk.pl`** / hasło: `Admin123!` (`Administrator`, rola `admin`) — konto administratora i analityka (moderacja ogłoszeń, zatwierdzanie stawek czynszu, panel modeli AI).
 - **`user@analityk.pl`** / hasło: `User123!` (`Jan Kowalski`, rola `user`) — główne konto zwykłego użytkownika (ma przypisane ogłoszenia, `4` ulubione oferty oraz `2` zgłoszenia czynszu).
-- **`anna@analityk.pl`** / hasło: `User123!` (`Anna Nowak`, rola `user`) oraz **`piotr@analityk.pl`** / hasło: `User123!` (`Piotr Wiśniewski`, rola `user`) — dodatkowe konta użytkowników z własnymi ofertami, ulubionymi i zgłoszeniami.
+- **`anna@analityk.pl`**, **`piotr@analityk.pl`**, **`katarzyna@analityk.pl`**, **`tomasz@analityk.pl`**, **`magda@analityk.pl`**, **`michal@analityk.pl`**, **`karolina@analityk.pl`** / hasło: `User123!` (rola `user`) — `7` dodatkowych kont użytkowników z równomiernie rozdzielonymi ofertami i ulubionymi.
 
 ---
 

@@ -41,12 +41,20 @@ class BazaDanychISeederTest extends TestCase
         $this->assertSame(12, Osiedle::count());
         $this->assertSame(5, Spoldzielnia::count());
         $this->assertSame(1, User::where('rola', 'admin')->count());
-        $this->assertSame(3, User::where('rola', 'user')->count());
-        $this->assertSame(753, Ogloszenie::count());
+        $this->assertSame(8, User::where('rola', 'user')->count());
+        $this->assertSame(150, Ogloszenie::count());
         $this->assertSame(4, ZgloszenieCzynszu::count());
 
         $this->assertGreaterThan(0, Ogloszenie::whereNull('spoldzielnia_id')->count());
         $this->assertGreaterThan(0, Ogloszenie::whereNotNull('spoldzielnia_id')->count());
+        $this->assertSame(0, Ogloszenie::where('obrazek', 'like', '%picsum.photos%')->count());
+        $wikimediaCount = Ogloszenie::where(function ($query) {
+            $query->where('obrazek', 'like', 'https://upload.wikimedia.org/%')
+                ->orWhere('obrazek', 'like', 'https://thumb.wikimedia.org/%');
+        })->count();
+        $this->assertSame(150, $wikimediaCount);
+        $this->assertSame(150, Ogloszenie::distinct('obrazek')->count('obrazek'));
+        $this->assertSame(8, Ogloszenie::distinct('uzytkownik_id')->count('uzytkownik_id'));
     }
 
     public function test_relacje_eloquent_i_idempotentnosc_seederow(): void
@@ -54,7 +62,7 @@ class BazaDanychISeederTest extends TestCase
         $this->seed();
         $this->seed();
 
-        $this->assertSame(753, Ogloszenie::count());
+        $this->assertSame(150, Ogloszenie::count());
         $this->assertSame(4, ZgloszenieCzynszu::count());
 
         $ogloszenie = Ogloszenie::with(['uzytkownik', 'osiedle', 'spoldzielnia'])->first();

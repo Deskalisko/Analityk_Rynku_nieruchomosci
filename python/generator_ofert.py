@@ -6,19 +6,64 @@ from shapely.geometry import Point, shape
 
 
 RANDOM_SEED = 42
-STANDARD_COUNT = 740
-ANOMALY_COUNT = 13
+STANDARD_COUNT = 140
+ANOMALY_COUNT = 10
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 LARAVEL_DATA_DIR = BASE_DIR.parent / "laravel" / "database" / "seeders" / "data"
 
+#cechy otoczenia i zabudowy przypisane do 12 osiedli Rzeszowa
+OSIEDLA_KONTEKST = {
+    "Śródmieście": ("centrum Rzeszowa, blisko Rynku, Galerii Rzeszów i przystanków MPK", (1970, 2024)),
+    "Baranówka": ("spokojna część osiedla z pełną infrastrukturą, szkołami i szybkim wyjazdem na strefę Jasionka", (1975, 2018)),
+    "Nowe Miasto": ("sąsiedztwo Politechniki Rzeszowskiej, bulwarów nad Wisłokiem i al. Powstańców Warszawy", (1978, 2023)),
+    "Drabinianka": ("zielona okolica blisko terenów rekreacyjnych nad Wisłokiem oraz ścieżek rowerowych", (2005, 2025)),
+    "Słocina": ("kameralna zabudowa z dużą ilością zieleni i dogodnym dojazdem do al. Armii Krajowej", (2008, 2025)),
+    "Zalesie": ("ciche osiedle mieszkaniowe w pobliżu kampusu UR i wyjazdu ul. Sikorskiego", (2000, 2025)),
+    "Pobitno": ("dogodna lokalizacja z szybkim dojazdem do centrum oraz trasy wylotowej na wschód", (1985, 2024)),
+    "Projektant (Przybyszówka)": ("nowoczesne osiedle z pełnym zapleczem handlowo-usługowym i bliskością drogi S19", (2012, 2025)),
+    "Staromieście": ("rozwijająca się północna część miasta z dobrą komunikacją i bliskością galerii", (1995, 2025)),
+    "Kmity": ("zadbane osiedle w pobliżu ul. Krakowskiej, parków i punktów usługowych", (1976, 2016)),
+    "1000-lecia": ("zielone, dobrze skomunikowane osiedle w niewielkiej odległości od ścisłego centrum", (1972, 2015)),
+    "Staroniwa": ("dobrze skomunikowana zachodnia część miasta z szybkim wyjazdem na ul. Podkarpacką", (1980, 2024)),
+}
+
+UKLADY_1_2 = [
+    "salon z aneksem kuchennym i wyjściem na balkon",
+    "oddzielna, widna kuchnia oraz ustawny pokój dzienny",
+    "funkcjonalny rozkład bez pokoi przechodnich",
+]
+UKLADY_3_4 = [
+    "przestronny salon z aneksem kuchennym, oddzielne sypialnie i łazienka z osobnym WC",
+    "dwustronna ekspozycja wschód-zachód z osobną kuchnią i jadalnią",
+    "przemyślany układ z dużą częścią dzienną oraz wydzieloną strefą sypialną",
+]
+
+STANDARDY_NOWE = [
+    "jest wykończony pod klucz w wysokim standardzie",
+    "przeszedł świeże wykończenie i jest gotowy do zamieszkania",
+    "oferuje podwyższony standard z zamontowaną klimatyzacją",
+]
+STANDARDY_STARSZE = [
+    "jest po generalnym remoncie wraz z wymianą instalacji",
+    "jest zadbany, w bardzo dobrym stanie technicznym i gotowy do wejścia",
+    "nadaje się do lekkiego odświeżenia i własnej aranżacji",
+]
+
+TYTULY_KAWALERKA = [
+    "Kawalerka ({metraz} m2) – os. {osiedle}",
+    "Ustawna kawalerka {metraz} m2, {osiedle}",
+    "Mieszkanie 1-pokojowe {metraz} m2 na osiedlu {osiedle}",
+    "Komfortowa kawalerka {metraz} m2, os. {osiedle}",
+]
+
 TYTULY_SZABLONY = [
-    "Mieszkanie {pokoje}-pokojowe, os. {osiedle}",
-    "Przestronne {pokoje} pokoje - {osiedle}",
-    "Komfortowe mieszkanie {metraz} m2 na osiedlu {osiedle}",
-    "Mieszkanie z balkonem, {osiedle}, {metraz} m2",
-    "Słoneczne {pokoje} pokoje blisko centrum - {osiedle}",
+    "{pokoje}-pokojowe mieszkanie, os. {osiedle}",
+    "Ustawne {pokoje} pokoje ({metraz} m2) – {osiedle}",
+    "Mieszkanie {metraz} m2 z balkonem na osiedlu {osiedle}",
+    "Jasne {pokoje} pokoje w spokojnej części os. {osiedle}",
+    "Komfortowy lokal {metraz} m2, {osiedle}",
 ]
 
 ANOMALIA_OSIEDLA = ["Baranówka", "1000-lecia", "Kmity", "Staroniwa"]
@@ -45,6 +90,32 @@ def dobierz_pokoje(metraz: float, rng: random.Random) -> int:
     return rng.choices([3, 4], weights=[0.55, 0.45])[0]
 
 
+def zbuduj_opis(os_nazwa, zarzadca_opis, metraz, pokoje, pietro, rok_budowy, spoldzielnia_none, rng):
+    otoczenie, _ = OSIEDLA_KONTEKST.get(os_nazwa, ("spokojna okolica z pełną infrastrukturą", (1980, 2024)))
+    uklad = rng.choice(UKLADY_1_2 if pokoje <= 2 else UKLADY_3_4)
+    standard = rng.choice(STANDARDY_NOWE if rok_budowy >= 2012 else STANDARDY_STARSZE)
+
+    if pietro == 0:
+        strefa_zewn = rng.choice(["ogródek przydomowy", "taras z wyjściem na teren zielony"])
+    elif rok_budowy >= 2010:
+        strefa_zewn = rng.choice(["przestronny balkon", "duża loggia"])
+    else:
+        strefa_zewn = rng.choice(["balkon", "klasyczna loggia", "loggia z widokiem na zieleń"])
+
+    parking = rng.choice([
+        "miejsce w garażu podziemnym" if rok_budowy >= 2012 else "ogólnodostępny parking pod blokiem",
+        "miejsce postojowe przypisane do lokalu" if rok_budowy >= 2005 else "przypisana piwnica lokatorska w cenie",
+    ])
+    winda = " W budynku znajduje się cichobieżna winda." if (rok_budowy >= 2014 or pietro >= 5) else ""
+    forma = "rynek pierwotny / wspólnota mieszkaniowa" if spoldzielnia_none else f"zarządca: {zarzadca_opis}"
+
+    return (
+        f"Na sprzedaż mieszkanie o powierzchni {metraz} m2 ({pokoje} pok., piętro {pietro}, rok {rok_budowy}, {forma}). "
+        f"Lokal {standard}, a jego atutem jest {uklad}. Do lokalu przynależy {strefa_zewn} oraz {parking}.{winda} "
+        f"Lokalizacja na osiedlu {os_nazwa}: {otoczenie}."
+    )
+
+
 def generuj_oferty():
     rng = random.Random(RANDOM_SEED)
 
@@ -53,6 +124,15 @@ def generuj_oferty():
 
     with open(DATA_DIR / "spoldzielnie.json", "r", encoding="utf-8") as f:
         spoldzielnie_data = json.load(f)
+
+    with open(DATA_DIR / "wikimedia_urls.json", "r", encoding="utf-8") as f:
+        wikimedia_items = json.load(f)
+
+    image_pool = [item["url"] for item in wikimedia_items]
+    rng.shuffle(image_pool)
+    needed = STANDARD_COUNT + ANOMALY_COUNT
+    if len(image_pool) < needed:
+        raise ValueError(f"Za malo unikalnych zdjec Wikimedia ({len(image_pool)} < {needed})")
 
     osiedle_spoldzielnie = {}
     for sp in spoldzielnie_data:
@@ -72,16 +152,20 @@ def generuj_oferty():
         })
 
     oferty = []
+    img_idx = 0
 
     for i in range(STANDARD_COUNT):
         osiedle = rng.choice(osiedla_info)
-        #15% ofert bez spoldzielni (wspolnota mieszkaniowa / rynek pierwotny)
-        spoldzielnia = None if rng.random() < 0.15 else rng.choice(osiedle_spoldzielnie[osiedle["nazwa"]])
+        os_nazwa = osiedle["nazwa"]
+        _, (rok_min, rok_max) = OSIEDLA_KONTEKST.get(os_nazwa, ("", (1978, 2024)))
+
+        #okolo 15% ofert bez spoldzielni (wspolnota / rynek pierwotny)
+        spoldzielnia = None if rng.random() < 0.15 else rng.choice(osiedle_spoldzielnie[os_nazwa])
 
         metraz = round(rng.uniform(26.0, 98.0), 2)
         pokoje = dobierz_pokoje(metraz, rng)
         pietro = rng.randint(0, 10)
-        rok_budowy = rng.randint(1975, 2025)
+        rok_budowy = rng.randint(rok_min, rok_max)
 
         korekta_roku = 1.0 + max(-0.08, min(0.12, (rok_budowy - 2005) * 0.004))
         korekta_metrazu = 1.04 if metraz < 40 else (0.96 if metraz > 75 else 1.0)
@@ -97,24 +181,23 @@ def generuj_oferty():
             spoldzielnia_skrot = spoldzielnia["skrot"]
         else:
             czynsz = round(metraz * rng.uniform(7.5, 11.5), 2)
-            zarzadca_opis = "rynek pierwotny / wspólnota"
+            zarzadca_opis = "wspólnota / rynek pierwotny"
             spoldzielnia_skrot = None
 
-        tytul = rng.choice(TYTULY_SZABLONY).format(
+        szablony_tytulu = TYTULY_KAWALERKA if pokoje == 1 else TYTULY_SZABLONY
+        tytul = rng.choice(szablony_tytulu).format(
             pokoje=pokoje,
-            osiedle=osiedle["nazwa"],
+            osiedle=os_nazwa,
             metraz=int(round(metraz)),
         )
-        opis = (
-            f"Mieszkanie na osiedlu {osiedle['nazwa']} ({zarzadca_opis}), "
-            f"powierzchnia {metraz} m2, {pokoje} pokoje, piętro {pietro}, "
-            f"rok budowy {rok_budowy}."
+        opis = zbuduj_opis(
+            os_nazwa, zarzadca_opis, metraz, pokoje, pietro, rok_budowy, spoldzielnia is None, rng
         )
 
         oferty.append({
             "tytul": tytul,
             "opis": opis,
-            "osiedle": osiedle["nazwa"],
+            "osiedle": os_nazwa,
             "spoldzielnia": spoldzielnia_skrot,
             "cena": cena,
             "sugerowana_cena_ai": None,
@@ -126,8 +209,9 @@ def generuj_oferty():
             "lat": lat,
             "lon": lon,
             "klastr_id": None,
-            "obrazek": f"https://picsum.photos/seed/rzeszow_{i + 1}/800/600",
+            "obrazek": image_pool[img_idx],
         })
+        img_idx += 1
 
     osiedla_by_name = {o["nazwa"]: o for o in osiedla_info}
     for j in range(ANOMALY_COUNT):
@@ -135,7 +219,7 @@ def generuj_oferty():
         osiedle = osiedla_by_name[os_nazwa]
         spoldzielnia = rng.choice(osiedle_spoldzielnie[os_nazwa])
 
-        metraz = round(rng.uniform(42.0, 78.0), 2)
+        metraz = round(rng.uniform(44.0, 82.0), 2)
         pokoje = dobierz_pokoje(metraz, rng)
         pietro = rng.randint(1, 4)
         rok_budowy = rng.randint(1974, 1986)
@@ -145,11 +229,13 @@ def generuj_oferty():
         lat, lon = losuj_punkt_w_poligonie(osiedle["polygon"], rng)
         czynsz = round(spoldzielnia["aktualny_czynsz_m2"] * metraz * 1.4, 2)
 
+        otoczenie, _ = OSIEDLA_KONTEKST[os_nazwa]
         oferty.append({
-            "tytul": f"Luksusowy apartament w bloku z wielkiej płyty - {os_nazwa}",
+            "tytul": f"Apartament premium po architekcie ({int(round(metraz))} m2) – {os_nazwa}",
             "opis": (
-                f"Wyjątkowa oferta premium na osiedlu {os_nazwa} ({spoldzielnia['skrot']}), "
-                f"budynek z {rok_budowy} r., pełne wyposażenie."
+                f"Nietypowa oferta o znacznie podwyższonej cenie za m2 na osiedlu {os_nazwa} ({spoldzielnia['skrot']}). "
+                f"Lokal z {rok_budowy} r. po pełnej przebudowie według projektu wnętrz, klimatyzacja, dębowy parkiet "
+                f"oraz prywatny taras widokowy. Położenie: {otoczenie}."
             ),
             "osiedle": os_nazwa,
             "spoldzielnia": spoldzielnia["skrot"],
@@ -163,10 +249,15 @@ def generuj_oferty():
             "lat": lat,
             "lon": lon,
             "klastr_id": None,
-            "obrazek": f"https://picsum.photos/seed/rzeszow_anom_{j + 1}/800/600",
+            "obrazek": image_pool[img_idx],
         })
+        img_idx += 1
 
     rng.shuffle(oferty)
+
+    #sprawdzenie spojnosci wygenerowanych ofert przed zapisem
+    assert len(oferty) == needed, "Nieprawidlowa liczba wygenerowanych ofert"
+    assert len({o["obrazek"] for o in oferty}) == needed, "Zdjecia musza byc unikalne"
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     json_path = DATA_DIR / "ogloszenia_rzeszow.json"

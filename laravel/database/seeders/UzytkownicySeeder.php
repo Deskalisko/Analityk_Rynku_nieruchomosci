@@ -35,6 +35,36 @@ class UzytkownicySeeder extends Seeder
                 'password' => Hash::make('User123!'),
                 'rola' => 'user',
             ],
+            [
+                'name' => 'Katarzyna Zielińska',
+                'email' => 'katarzyna@analityk.pl',
+                'password' => Hash::make('User123!'),
+                'rola' => 'user',
+            ],
+            [
+                'name' => 'Tomasz Lewandowski',
+                'email' => 'tomasz@analityk.pl',
+                'password' => Hash::make('User123!'),
+                'rola' => 'user',
+            ],
+            [
+                'name' => 'Magdalena Kamińska',
+                'email' => 'magda@analityk.pl',
+                'password' => Hash::make('User123!'),
+                'rola' => 'user',
+            ],
+            [
+                'name' => 'Michał Szymański',
+                'email' => 'michal@analityk.pl',
+                'password' => Hash::make('User123!'),
+                'rola' => 'user',
+            ],
+            [
+                'name' => 'Karolina Dąbrowska',
+                'email' => 'karolina@analityk.pl',
+                'password' => Hash::make('User123!'),
+                'rola' => 'user',
+            ],
         ];
 
         foreach ($konta as $konto) {

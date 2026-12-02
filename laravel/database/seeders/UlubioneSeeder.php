@@ -10,7 +10,7 @@ class UlubioneSeeder extends Seeder
 {
     public function run(): void
     {
-        $ogloszeniaIds = Ogloszenie::orderBy('id')->limit(15)->pluck('id')->values();
+        $ogloszeniaIds = Ogloszenie::orderBy('id')->limit(40)->pluck('id')->values();
         if ($ogloszeniaIds->isEmpty()) {
             return;
         }
