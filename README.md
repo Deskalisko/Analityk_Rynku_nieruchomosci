@@ -56,17 +56,58 @@ docker logs analityk_python
 docker logs analityk_postgres
 ```
 
-Migracje Laravela w kontenerze:
+Migracje i seedy Laravela wykonują się automatycznie przy starcie kontenera `analityk_laravel` (jeśli istnieje `vendor/` i `.env`). Ręczne wywołanie / reset bazy:
 
 ```powershell
 docker exec -it analityk_laravel php artisan migrate
+docker exec -it analityk_laravel php artisan migrate:fresh --seed
 ```
+
+> **Uwaga:** wszystkie polecenia `docker exec ...` działają wyłącznie wtedy, gdy kontenery są uruchomione (`docker compose up -d` lub `docker compose start`). Po wykonaniu `docker compose down` kontenery są usuwane i próba użycia `docker exec` zwróci błąd np. `No such container: analityk_laravel`.
 
 Jednorazowa instalacja Laravela 13 (już wykonana w repozytorium):
 
 ```powershell
 docker compose run --rm --no-deps laravel bash -c "composer create-project laravel/laravel:^13.0 temp_app && shopt -s dotglob && mv temp_app/* . && rm -rf temp_app"
 ```
+
+### Gdzie co działa (usługi i porty startowe)
+
+- **Frontend React SPA (`analityk_frontend`):** `http://localhost:5173` — aplikacja kliencka (Vite + React).
+- **Backend Laravel (`analityk_laravel`):** `http://localhost:8000` — główne API REST (status zdrowia: `http://localhost:8000/up`).
+- **Mikroserwis AI (`analityk_python`):** `http://localhost:5000` — serwis Python Flask (status JSON: `http://localhost:5000/` oraz `http://localhost:5000/health`).
+- **Baza PostgreSQL (`analityk_postgres`):** wewnątrz Dockera `postgres:5432`, z Windowsa `localhost:5433` (baza `analityk_nieruchomosci`).
+
+### Jak sprawdzić i przetestować obecny stan prac
+
+1. **Sprawdź, czy wszystkie 4 kontenery działają:**
+   ```powershell
+   docker ps
+   ```
+2. **Sprawdź strony i endpointy statusu w przeglądarce:**
+   - React: `http://localhost:5173`
+   - Laravel: `http://localhost:8000/up`
+   - Flask AI: `http://localhost:5000/health` (zwraca `{"status":"healthy"}`)
+3. **Uruchom testy automatyczne Laravela** (sprawdzają wszystkie migracje, relacje modeli, seedery i obecność 753 ofert):
+   ```powershell
+   docker exec -it analityk_laravel php artisan test
+   ```
+4. **Przetestuj generator danych Rzeszowa w Pythonie** (generuje oferty w granicach osiedli, w tym takze oferty bez spółdzielni i anomalie, i aktualizuje dane seedera Laravela):
+   ```powershell
+   docker exec -it analityk_python python generator_ofert.py
+   ```
+5. **Podejrzyj wyseedowane tabele w PostgreSQL**:
+   ```powershell
+   docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT (SELECT COUNT(*) FROM osiedla) AS osiedla, (SELECT COUNT(*) FROM spoldzielnie) AS spoldzielnie, (SELECT COUNT(*) FROM uzytkownicy) AS uzytkownicy, (SELECT COUNT(*) FROM ogloszenia) AS ogloszenia, (SELECT COUNT(*) FROM zgloszenia_czynszu) AS zgloszenia;"
+   ```
+
+### Konta startowe w bazie (`UzytkownicySeeder`)
+
+Seeder tworzy w tabeli `uzytkownicy` gotowe konta testowe (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):
+
+- **`admin@analityk.pl`** / hasło: `Admin123!` (`Administrator`, rola `admin`) — konto administratora i analityka (moderacja ogłoszeń, zatwierdzanie stawek czynszu, panel modeli AI).
+- **`user@analityk.pl`** / hasło: `User123!` (`Jan Kowalski`, rola `user`) — główne konto zwykłego użytkownika (ma przypisane ogłoszenia, `4` ulubione oferty oraz `2` zgłoszenia czynszu).
+- **`anna@analityk.pl`** / hasło: `User123!` (`Anna Nowak`, rola `user`) oraz **`piotr@analityk.pl`** / hasło: `User123!` (`Piotr Wiśniewski`, rola `user`) — dodatkowe konta użytkowników z własnymi ofertami, ulubionymi i zgłoszeniami.
 
 ---
 
@@ -144,12 +185,12 @@ Uruchom Docker Desktop wykonaj kolejno w katalogu projektu:
    docker compose up -d --build
    ```
 
-3. **Zainstaluj zależności Laravela (`vendor/`), wygeneruj klucz i uruchom migracje:**
+3. **Zainstaluj zależności Laravela (`vendor/`), wygeneruj klucz i uruchom migracje + seedy:**
 
    ```powershell
    docker exec -it analityk_laravel composer install
    docker exec -it analityk_laravel php artisan key:generate
-   docker exec -it analityk_laravel php artisan migrate
+   docker exec -it analityk_laravel php artisan migrate --seed
    ```
 
 4. **Adresy lokalne po uruchomieniu:**

@@ -44,7 +44,7 @@ class OgloszeniaSeeder extends Seeder
             $rows[] = [
                 'uzytkownik_id' => $userIds[$index % $userCount],
                 'osiedle_id' => $osiedleId,
-                'spoldzielnia_id' => $spoldzielnieBySkrot->get($oferta['spoldzielnia']),
+                'spoldzielnia_id' => ! empty($oferta['spoldzielnia']) ? $spoldzielnieBySkrot->get($oferta['spoldzielnia']) : null,
                 'tytul' => $oferta['tytul'],
                 'opis' => $oferta['opis'] ?? null,
                 'cena' => $oferta['cena'],

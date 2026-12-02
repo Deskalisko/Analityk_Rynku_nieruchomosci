@@ -6,3 +6,4 @@ dominik -> dodanie React(Vite 5173) do docker-compose.yml, CORS laravel (config/
 dominik -> readme - uruchomienie na innym komputerze
 kamil -> etap 1: dane geojson osiedli rzeszowa, generator ofert w pythonie, migracje postgresql, modele eloquent i seedery w laravelu od #9 do #12
 nikolas -> od #13 do #17
+dominik -> dodanie migracji personal_access_tokens (Sanctum), automatyczne migracje i seedy przy starcie laravela w dockerze, oferty bez spoldzielni -> generator_ofert.py, testy automatyczne BazaDanychISeederTest, aktualizacja README.md

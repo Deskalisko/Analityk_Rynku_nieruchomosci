@@ -75,7 +75,8 @@ def generuj_oferty():
 
     for i in range(STANDARD_COUNT):
         osiedle = rng.choice(osiedla_info)
-        spoldzielnia = rng.choice(osiedle_spoldzielnie[osiedle["nazwa"]])
+        #15% ofert bez spoldzielni (wspolnota mieszkaniowa / rynek pierwotny)
+        spoldzielnia = None if rng.random() < 0.15 else rng.choice(osiedle_spoldzielnie[osiedle["nazwa"]])
 
         metraz = round(rng.uniform(26.0, 98.0), 2)
         pokoje = dobierz_pokoje(metraz, rng)
@@ -90,7 +91,14 @@ def generuj_oferty():
         cena = round(cena_m2 * metraz, 2)
 
         lat, lon = losuj_punkt_w_poligonie(osiedle["polygon"], rng)
-        czynsz = round(spoldzielnia["aktualny_czynsz_m2"] * metraz * rng.uniform(0.95, 1.15), 2)
+        if spoldzielnia is not None:
+            czynsz = round(spoldzielnia["aktualny_czynsz_m2"] * metraz * rng.uniform(0.95, 1.15), 2)
+            zarzadca_opis = spoldzielnia["skrot"]
+            spoldzielnia_skrot = spoldzielnia["skrot"]
+        else:
+            czynsz = round(metraz * rng.uniform(7.5, 11.5), 2)
+            zarzadca_opis = "rynek pierwotny / wspólnota"
+            spoldzielnia_skrot = None
 
         tytul = rng.choice(TYTULY_SZABLONY).format(
             pokoje=pokoje,
@@ -98,7 +106,7 @@ def generuj_oferty():
             metraz=int(round(metraz)),
         )
         opis = (
-            f"Mieszkanie na osiedlu {osiedle['nazwa']} ({spoldzielnia['skrot']}), "
+            f"Mieszkanie na osiedlu {osiedle['nazwa']} ({zarzadca_opis}), "
             f"powierzchnia {metraz} m2, {pokoje} pokoje, piętro {pietro}, "
             f"rok budowy {rok_budowy}."
         )
@@ -107,7 +115,7 @@ def generuj_oferty():
             "tytul": tytul,
             "opis": opis,
             "osiedle": osiedle["nazwa"],
-            "spoldzielnia": spoldzielnia["skrot"],
+            "spoldzielnia": spoldzielnia_skrot,
             "cena": cena,
             "sugerowana_cena_ai": None,
             "metraz": metraz,
