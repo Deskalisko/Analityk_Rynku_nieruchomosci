@@ -9,3 +9,4 @@ nikolas -> od #13 do #17
 dominik -> dodanie migracji personal_access_tokens (Sanctum), automatyczne migracje i seedy przy starcie laravela w dockerze, oferty bez spoldzielni -> generator_ofert.py, testy automatyczne BazaDanychISeederTest, aktualizacja README.md
 dominik -> zmiana liczby ofert na 150 (140 standardowych + 10 anomalii), inne opisy mieszkan, zdjecia z Wikimedia Commons + UpdateUniqueImagesSeeder (cURL + Api-User-Agent przeciw rate limitingowi), 1 admin + 8 userow
 dominik -> preprocessing danych i podzial train/test 80/20 (preprocessing.py + testy unittest)
+kamil -> zadania #23 i #24: regresja LinearRegression z OneHotEncoder dla osiedla, wyliczenie MAE, zapis .joblib, endpoint POST /api/ai/predict-price oraz testy unittest
