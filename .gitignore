@@ -1,3 +1,4 @@
 *Wymagania*
 __pycache__/
 *.py[cod]
+*.pyc

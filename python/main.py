@@ -5,6 +5,7 @@ import sys
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import BadRequest, InternalServerError, MethodNotAllowed, NotFound, RequestEntityTooLarge
 
+from klastrowanie_fcm import DEFAULT_FCM_MODEL_PATH, przypisz_klaster_fcm, trenuj_i_zapisz_fcm
 from regresja import DEFAULT_MODEL_PATH, trenuj_i_zapisz_model, wycen_mieszkanie
 from walidacja import (
     BladBazyDanych,
@@ -20,6 +21,7 @@ app.json.ensure_ascii = False
 app.json.sort_keys = False
 app.json.mimetype = "application/json; charset=utf-8"
 app.config.setdefault("MODEL_PATH", DEFAULT_MODEL_PATH)
+app.config.setdefault("FCM_MODEL_PATH", DEFAULT_FCM_MODEL_PATH)
 app.config.setdefault("MAX_CONTENT_LENGTH", 10 * 1024 * 1024)
 
 
@@ -87,6 +89,8 @@ def index():
             "GET /health",
             "POST /api/ai/predict-price",
             "POST /api/ai/train-regression",
+            "POST /api/ai/train-fcm",
+            "POST /api/ai/predict-fcm",
         ],
     }), 200
 
@@ -137,6 +141,39 @@ def train_regression():
         "zrodlo_danych": artefakt["zrodlo_danych"],
         "wagi_cech": artefakt["wagi_cech"],
     }), 200
+
+
+@app.route("/api/ai/train-fcm", methods=["POST"])
+def train_fcm():
+    """Trenuje model Fuzzy C-Means na ofertach z PostgreSQL lub z payloadu JSON."""
+    payload = pobierz_json_payload(wymagany=False)
+    oferty, zrodlo = zaladuj_oferty_do_trenowania(payload=payload)
+    artefakt = trenuj_i_zapisz_fcm(
+        dane=oferty,
+        model_path=app.config["FCM_MODEL_PATH"],
+        zrodlo_danych=zrodlo,
+    )
+    return jsonify({
+        "status": "trained",
+        "algorithm": artefakt["algorithm"],
+        "n_clusters": artefakt["n_clusters"],
+        "m": artefakt["m"],
+        "fpc": artefakt["fpc"],
+        "silhouette_score": artefakt["silhouette_score"],
+        "liczba_ofert": artefakt["liczba_ofert"],
+        "liczba_granicznych": artefakt["liczba_granicznych"],
+        "zrodlo_danych": artefakt["zrodlo_danych"],
+        "segmenty": artefakt["segmenty"],
+        "przyklady_graniczne": artefakt["przyklady_graniczne"],
+    }), 200
+
+
+@app.route("/api/ai/predict-fcm", methods=["POST"])
+def predict_fcm():
+    """Przypisuje pojedyncze mieszkanie do klastra FCM i zwraca rozklad przynaleznosci."""
+    payload = pobierz_json_payload(wymagany=True)
+    wynik = przypisz_klaster_fcm(payload, model_path=app.config["FCM_MODEL_PATH"])
+    return jsonify(wynik), 200
 
 
 if __name__ == "__main__":

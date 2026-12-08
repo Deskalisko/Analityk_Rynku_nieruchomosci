@@ -19,7 +19,7 @@ TEST_SIZE = 0.2
 KOLUMNA_CELU = "cena"
 CECHY_REGRESJI_NUM = ["metraz", "liczba_pokoi", "czynsz"]
 CECHY_REGRESJI_KAT = ["osiedle"]
-CECHY_KLASTROWANIA = ["metraz", "cena", "liczba_pokoi", "czynsz"]
+CECHY_KLASTROWANIA = ["metraz", "cena", "liczba_pokoi", "czynsz", "cena_m2"]
 
 DATA_JSON_PATH = Path(__file__).resolve().parent / "data" / "ogloszenia_rzeszow.json"
 DEFAULT_DATABASE_URL = os.getenv(
@@ -74,7 +74,7 @@ def przygotuj_dataframe(dane: pd.DataFrame | list[dict[str, Any]]) -> pd.DataFra
     if df.empty:
         return pd.DataFrame(columns=CECHY_REGRESJI_NUM + CECHY_REGRESJI_KAT + [KOLUMNA_CELU])
 
-    #Ujednolicenie nazwy kolumny osiedla z payloadow API i z bazy
+    #alias kolumny osiedla
     if "osiedle" not in df.columns and "osiedle_nazwa" in df.columns:
         df["osiedle"] = df["osiedle_nazwa"]
 
@@ -94,16 +94,19 @@ def przygotuj_dataframe(dane: pd.DataFrame | list[dict[str, Any]]) -> pd.DataFra
             .replace({"": "Nieznane", "None": "Nieznane", "nan": "Nieznane"})
         )
 
-    #Ujemny czynsz zamieniamy na NaN do bezpiecznej imputacji mediana na train
+    #ujemny czynsz -> NaN
     df.loc[df["czynsz"] < 0, "czynsz"] = np.nan
 
-    #Odrzucamy wiersze bez poprawnych wartosci kluczowych
+    #odrzucamy bledne wiersze
     poprawne = (
         df["cena"].notna() & (df["cena"] > 0)
         & df["metraz"].notna() & (df["metraz"] > 0)
         & df["liczba_pokoi"].notna() & (df["liczba_pokoi"] > 0)
     )
-    return df.loc[poprawne].reset_index(drop=True)
+    df_clean = df.loc[poprawne].reset_index(drop=True)
+    #cena za m2 pod klastrowanie
+    df_clean["cena_m2"] = df_clean["cena"] / df_clean["metraz"]
+    return df_clean
 
 
 def podziel_dane_regresji(
@@ -176,7 +179,7 @@ def przygotuj_zbiory_regresji(
     )
 
     preprocesor = zbuduj_preprocesor_regresji(skaluj_numeryczne=skaluj_numeryczne)
-    #fit dopasowujemy wylacznie na X_train, aby zapobiec wyciekowi danych (data leakage)
+    #fit tylko na train
     x_train_t = preprocesor.fit_transform(x_train)
     x_test_t = preprocesor.transform(x_test)
 
@@ -197,7 +200,7 @@ def przygotuj_macierz_klastrowania(
     dane: pd.DataFrame | list[dict[str, Any]],
     scaler: Pipeline | None = None,
 ) -> tuple[np.ndarray, Pipeline, pd.DataFrame]:
-    """Przygotowuje standaryzowana macierz cech [metraz, cena, liczba_pokoi, czynsz] pod K-Means/DBSCAN/FCM."""
+    """Przygotowuje standaryzowana macierz cech [metraz, cena, liczba_pokoi, czynsz, cena_m2] pod K-Means/DBSCAN/FCM."""
     df_clean = przygotuj_dataframe(dane)
     macierz = df_clean[CECHY_KLASTROWANIA].copy()
 

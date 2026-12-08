@@ -14,3 +14,4 @@ nikolas -> zadanie #20: aplikacja Flask na porcie 5000 (walidacja JSON, kody 200
 dominik -> odfiltrowanie anomalii IQR w treningu regresji (preprocessing.py/regresja.py), poprawka charset=utf-8 w Flasku i uporzadkowanie README.md
 dominik -> zadania #80 i #81: DecisionTree i RandomForest, metryka RMSE, wybor najlepszego modelu i porownanie 3 modeli
 dominik -> zwiekszenie liczby ofert do 220 (206 + 14 anomalii), ponowny trening i porownanie wynikow w README
+dominik -> #27 klasteryzacja Fuzzy C-Means z cecha cena_m2, urealnione segmenty i ceny w generatorze

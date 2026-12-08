@@ -40,16 +40,25 @@ UKLADY_3_4 = [
     "przemyślany układ z dużą częścią dzienną oraz wydzieloną strefą sypialną",
 ]
 
-STANDARDY_NOWE = [
-    "jest wykończony pod klucz w wysokim standardzie",
-    "przeszedł świeże wykończenie i jest gotowy do zamieszkania",
-    "oferuje podwyższony standard z zamontowaną klimatyzacją",
-]
-STANDARDY_STARSZE = [
-    "jest po generalnym remoncie wraz z wymianą instalacji",
-    "jest zadbany, w bardzo dobrym stanie technicznym i gotowy do wejścia",
+STANDARDY_EKONOMICZNE = [
     "nadaje się do lekkiego odświeżenia i własnej aranżacji",
+    "jest w dobrym stanie technicznym, idealny na start lub pod wynajem",
+    "posiada funkcjonalny rozkład i niskie koszty utrzymania",
 ]
+STANDARDY_STANDARDOWE = [
+    "jest zadbany, w bardzo dobrym stanie technicznym i gotowy do wejścia",
+    "jest po generalnym remoncie wraz z wymianą instalacji",
+    "przeszedł świeże wykończenie i jest gotowy do zamieszkania",
+]
+STANDARDY_PREMIUM = [
+    "jest wykończony pod klucz w wysokim standardzie architektonicznym",
+    "oferuje podwyższony standard z zamontowaną klimatyzacją i zabudową stolarską",
+    "wyróżnia się nowoczesnym wykończeniem oraz wysokim standardem budynku",
+]
+
+OSIEDLA_EKONOMICZNE = ["Baranówka", "Kmity", "1000-lecia", "Staroniwa", "Staromieście", "Pobitno"]
+OSIEDLA_PREMIUM = ["Śródmieście", "Drabinianka", "Nowe Miasto", "Słocina", "Zalesie", "Projektant (Przybyszówka)"]
+PROFILE_SEGMENTOW = (["ekonomiczny"] * 58) + (["standardowy"] * 107) + (["premium"] * 41)
 
 TYTULY_KAWALERKA = [
     "Kawalerka ({metraz} m2) – os. {osiedle}",
@@ -90,10 +99,15 @@ def dobierz_pokoje(metraz: float, rng: random.Random) -> int:
     return rng.choices([3, 4], weights=[0.55, 0.45])[0]
 
 
-def zbuduj_opis(os_nazwa, zarzadca_opis, metraz, pokoje, pietro, rok_budowy, spoldzielnia_none, rng):
+def zbuduj_opis(os_nazwa, zarzadca_opis, metraz, pokoje, pietro, rok_budowy, spoldzielnia_none, segment, rng):
     otoczenie, _ = OSIEDLA_KONTEKST.get(os_nazwa, ("spokojna okolica z pełną infrastrukturą", (1980, 2024)))
     uklad = rng.choice(UKLADY_1_2 if pokoje <= 2 else UKLADY_3_4)
-    standard = rng.choice(STANDARDY_NOWE if rok_budowy >= 2012 else STANDARDY_STARSZE)
+    if segment == "ekonomiczny":
+        standard = rng.choice(STANDARDY_EKONOMICZNE)
+    elif segment == "premium":
+        standard = rng.choice(STANDARDY_PREMIUM)
+    else:
+        standard = rng.choice(STANDARDY_STANDARDOWE)
 
     if pietro == 0:
         strefa_zewn = rng.choice(["ogródek przydomowy", "taras z wyjściem na teren zielony"])
@@ -150,27 +164,48 @@ def generuj_oferty():
             "polygon": polygon,
         })
 
+    osiedla_by_name = {o["nazwa"]: o for o in osiedla_info}
+    profile = list(PROFILE_SEGMENTOW)
+    rng.shuffle(profile)
+
     oferty = []
     img_idx = 0
 
-    for i in range(STANDARD_COUNT):
-        osiedle = rng.choice(osiedla_info)
-        os_nazwa = osiedle["nazwa"]
-        _, (rok_min, rok_max) = OSIEDLA_KONTEKST.get(os_nazwa, ("", (1978, 2024)))
+    for segment in profile:
+        if segment == "ekonomiczny":
+            os_nazwa = rng.choice(OSIEDLA_EKONOMICZNE) if rng.random() < 0.75 else rng.choice(osiedla_info)["nazwa"]
+            osiedle = osiedla_by_name[os_nazwa]
+            _, (rok_min, rok_max) = OSIEDLA_KONTEKST.get(os_nazwa, ("", (1978, 2024)))
+            metraz = round(rng.uniform(26.0, 46.0), 2)
+            pokoje = 1 if metraz < 35.0 else 2
+            gorny_rok = max(rok_min, min(rok_max, 2004))
+            rok_budowy = rng.randint(rok_min, gorny_rok)
+            mnoznik_standardu = rng.uniform(0.84, 0.94)
+        elif segment == "premium":
+            os_nazwa = rng.choice(OSIEDLA_PREMIUM) if rng.random() < 0.80 else rng.choice(osiedla_info)["nazwa"]
+            osiedle = osiedla_by_name[os_nazwa]
+            _, (rok_min, rok_max) = OSIEDLA_KONTEKST.get(os_nazwa, ("", (1978, 2024)))
+            metraz = round(rng.uniform(73.0, 102.0), 2)
+            pokoje = rng.choices([3, 4], weights=[0.4, 0.6])[0]
+            dolny_rok = min(rok_max, max(rok_min, 2015))
+            rok_budowy = rng.randint(dolny_rok, rok_max)
+            mnoznik_standardu = rng.uniform(1.14, 1.30)
+        else:
+            osiedle = rng.choice(osiedla_info)
+            os_nazwa = osiedle["nazwa"]
+            _, (rok_min, rok_max) = OSIEDLA_KONTEKST.get(os_nazwa, ("", (1978, 2024)))
+            metraz = round(rng.uniform(47.0, 72.0), 2)
+            pokoje = rng.choices([2, 3], weights=[0.45, 0.55])[0]
+            dolny_rok = min(rok_max, max(rok_min, 1990))
+            rok_budowy = rng.randint(dolny_rok, rok_max)
+            mnoznik_standardu = rng.uniform(0.98, 1.09)
 
-        #okolo 15% ofert bez spoldzielni (wspolnota / rynek pierwotny)
-        spoldzielnia = None if rng.random() < 0.15 else rng.choice(osiedle_spoldzielnie[os_nazwa])
-
-        metraz = round(rng.uniform(26.0, 98.0), 2)
-        pokoje = dobierz_pokoje(metraz, rng)
+        #oferty bez spoldzielni (wspolnota / rynek pierwotny)
+        spoldzielnia = None if rng.random() < 0.17 else rng.choice(osiedle_spoldzielnie[os_nazwa])
         pietro = rng.randint(0, 10)
-        rok_budowy = rng.randint(rok_min, rok_max)
+        szum = rng.gauss(1.0, 0.03)
 
-        korekta_roku = 1.0 + max(-0.08, min(0.12, (rok_budowy - 2005) * 0.004))
-        korekta_metrazu = 1.04 if metraz < 40 else (0.96 if metraz > 75 else 1.0)
-        szum = rng.gauss(1.0, 0.055)
-
-        cena_m2 = osiedle["srednia_cena_m2"] * korekta_roku * korekta_metrazu * szum
+        cena_m2 = osiedle["srednia_cena_m2"] * mnoznik_standardu * szum
         cena = round(cena_m2 * metraz, 2)
 
         lat, lon = losuj_punkt_w_poligonie(osiedle["polygon"], rng)
@@ -190,7 +225,7 @@ def generuj_oferty():
             metraz=int(round(metraz)),
         )
         opis = zbuduj_opis(
-            os_nazwa, zarzadca_opis, metraz, pokoje, pietro, rok_budowy, spoldzielnia is None, rng
+            os_nazwa, zarzadca_opis, metraz, pokoje, pietro, rok_budowy, spoldzielnia is None, segment, rng
         )
 
         oferty.append({
@@ -212,7 +247,6 @@ def generuj_oferty():
         })
         img_idx += 1
 
-    osiedla_by_name = {o["nazwa"]: o for o in osiedla_info}
     for j in range(ANOMALY_COUNT):
         os_nazwa = ANOMALIA_OSIEDLA[j % len(ANOMALIA_OSIEDLA)]
         osiedle = osiedla_by_name[os_nazwa]
@@ -255,8 +289,9 @@ def generuj_oferty():
     rng.shuffle(oferty)
 
     #sprawdzenie spojnosci wygenerowanych ofert przed zapisem
-    assert len(oferty) == needed, "Nieprawidlowa liczba wygenerowanych ofert"
-    assert len({o["obrazek"] for o in oferty}) == needed, "Zdjecia musza byc unikalne"
+    expected_total = STANDARD_COUNT + ANOMALY_COUNT
+    assert len(oferty) == expected_total, "Nieprawidlowa liczba wygenerowanych ofert"
+    assert len({o["obrazek"] for o in oferty}) == min(expected_total, len(image_pool)), "Niepoprawna liczba unikalnych zdjec"
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     json_path = DATA_DIR / "ogloszenia_rzeszow.json"

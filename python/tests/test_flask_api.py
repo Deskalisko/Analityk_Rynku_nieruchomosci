@@ -30,15 +30,18 @@ class FlaskApiTest(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()
         self.oryginalny_model_path = app.config.get("MODEL_PATH")
+        self.oryginalny_fcm_model_path = app.config.get("FCM_MODEL_PATH")
         self.tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmpdir.cleanup)
         self.addCleanup(self._przywroc_model_path)
 
     def _przywroc_model_path(self):
         app.config["MODEL_PATH"] = self.oryginalny_model_path
+        app.config["FCM_MODEL_PATH"] = self.oryginalny_fcm_model_path
 
     def _ustaw_tymczasowy_model(self):
         app.config["MODEL_PATH"] = Path(self.tmpdir.name) / "regresja_test.joblib"
+        app.config["FCM_MODEL_PATH"] = Path(self.tmpdir.name) / "fcm_test.joblib"
 
     def test_index_i_health(self):
         resp_index = self.client.get("/")
@@ -47,6 +50,8 @@ class FlaskApiTest(unittest.TestCase):
         self.assertEqual(data_index["status"], "online")
         self.assertIn("POST /api/ai/predict-price", data_index["endpoints"])
         self.assertIn("POST /api/ai/train-regression", data_index["endpoints"])
+        self.assertIn("POST /api/ai/train-fcm", data_index["endpoints"])
+        self.assertIn("POST /api/ai/predict-fcm", data_index["endpoints"])
 
         resp_health = self.client.get("/health")
         self.assertEqual(resp_health.status_code, 200)
@@ -138,6 +143,44 @@ class FlaskApiTest(unittest.TestCase):
             set(body["modele"].keys()),
             {"LinearRegression", "DecisionTreeRegressor", "RandomForestRegressor"},
         )
+
+    def test_train_i_predict_fcm_kody_200_400_422(self):
+        self._ustaw_tymczasowy_model()
+        oferty = []
+        for i in range(12):
+            oferty.append({
+                "id": i + 1,
+                "metraz": 30.0 + i * 6.0,
+                "cena": 300000 + i * 65000,
+                "liczba_pokoi": 1 if i < 4 else (2 if i < 8 else 4),
+                "czynsz": 310.0 + i * 55.0,
+                "osiedle": "Baranówka" if i % 2 == 0 else "Śródmieście",
+            })
+
+        resp_train = self.client.post("/api/ai/train-fcm", json={"oferty": oferty})
+        self.assertEqual(resp_train.status_code, 200)
+        body_train = resp_train.get_json()
+        self.assertEqual(body_train["status"], "trained")
+        self.assertEqual(body_train["algorithm"], "FuzzyCMeans")
+        self.assertEqual(len(body_train["segmenty"]), 3)
+        self.assertGreater(body_train["fpc"], 0.4)
+
+        resp_pred = self.client.post(
+            "/api/ai/predict-fcm",
+            json={"metraz": 90, "cena": 960000, "liczba_pokoi": 4, "czynsz": 900},
+        )
+        self.assertEqual(resp_pred.status_code, 200)
+        body_pred = resp_pred.get_json()
+        self.assertEqual(body_pred["klastr_id"], 2)
+        self.assertEqual(body_pred["nazwa_klastra"], "Premium")
+        self.assertAlmostEqual(sum(body_pred["przynaleznosci_proc"].values()), 100.0, delta=0.1)
+
+        resp_400 = self.client.post("/api/ai/predict-fcm", data="", content_type="application/json")
+        self.assertEqual(resp_400.status_code, 400)
+
+        resp_422 = self.client.post("/api/ai/predict-fcm", json={"metraz": -5, "cena": 0})
+        self.assertEqual(resp_422.status_code, 422)
+        self.assertIn("details", resp_422.get_json())
         self.assertTrue(Path(app.config["MODEL_PATH"]).exists())
 
         ogloszenia_eloquent = [
@@ -286,6 +329,44 @@ class FlaskApiTest(unittest.TestCase):
             set(body["modele"].keys()),
             {"LinearRegression", "DecisionTreeRegressor", "RandomForestRegressor"},
         )
+
+    def test_train_i_predict_fcm_kody_200_400_422(self):
+        self._ustaw_tymczasowy_model()
+        oferty = []
+        for i in range(12):
+            oferty.append({
+                "id": i + 1,
+                "metraz": 30.0 + i * 6.0,
+                "cena": 300000 + i * 65000,
+                "liczba_pokoi": 1 if i < 4 else (2 if i < 8 else 4),
+                "czynsz": 310.0 + i * 55.0,
+                "osiedle": "Baranówka" if i % 2 == 0 else "Śródmieście",
+            })
+
+        resp_train = self.client.post("/api/ai/train-fcm", json={"oferty": oferty})
+        self.assertEqual(resp_train.status_code, 200)
+        body_train = resp_train.get_json()
+        self.assertEqual(body_train["status"], "trained")
+        self.assertEqual(body_train["algorithm"], "FuzzyCMeans")
+        self.assertEqual(len(body_train["segmenty"]), 3)
+        self.assertGreater(body_train["fpc"], 0.4)
+
+        resp_pred = self.client.post(
+            "/api/ai/predict-fcm",
+            json={"metraz": 90, "cena": 960000, "liczba_pokoi": 4, "czynsz": 900},
+        )
+        self.assertEqual(resp_pred.status_code, 200)
+        body_pred = resp_pred.get_json()
+        self.assertEqual(body_pred["klastr_id"], 2)
+        self.assertEqual(body_pred["nazwa_klastra"], "Premium")
+        self.assertAlmostEqual(sum(body_pred["przynaleznosci_proc"].values()), 100.0, delta=0.1)
+
+        resp_400 = self.client.post("/api/ai/predict-fcm", data="", content_type="application/json")
+        self.assertEqual(resp_400.status_code, 400)
+
+        resp_422 = self.client.post("/api/ai/predict-fcm", json={"metraz": -5, "cena": 0})
+        self.assertEqual(resp_422.status_code, 422)
+        self.assertIn("details", resp_422.get_json())
 
 
 if __name__ == "__main__":
