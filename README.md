@@ -113,6 +113,23 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    ```powershell
    docker exec analityk_python python -m unittest discover -s tests -v
    ```
+7. **Przetestuj mikroserwis AI we Flasku (`#20`, `#23`, `#24`):**
+   - Sprawdzenie stanu serwisu oraz połączenia z PostgreSQL:
+   ```powershell
+   Invoke-RestMethod http://localhost:5000/health?check_db=1
+   ```
+   - Test poprawnej wyceny mieszkania (`200 OK`):
+   ```powershell
+   Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-price -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":55,"liczba_pokoi":3,"czynsz":500,"osiedle":"Baranówka"}'))
+   ```
+   - Test trenowania modelu regresji na aktualnych ofertach z PostgreSQL (`200 OK`):
+   ```powershell
+   Invoke-RestMethod -Uri http://localhost:5000/api/ai/train-regression -Method Post -ContentType "application/json" -Body "{}"
+   ```
+   - Pełny pakiet testów automatycznych Pythona (preprocessing, regresja, walidacja JSON i kody `200/400/404/405/413/422/503`):
+   ```powershell
+   docker exec analityk_python python -m unittest discover -s tests -v
+   ```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 

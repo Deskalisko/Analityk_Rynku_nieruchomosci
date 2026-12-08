@@ -1,40 +1,137 @@
+"""Mikroserwis AI i analityki (Flask) dla systemu Analityk Rynku Nieruchomosci."""
+import os
 import sys
-from flask import Flask, jsonify, request
 
-from regresja import BladWalidacjiDanych, wycen_mieszkanie
+from flask import Flask, jsonify, request
+from werkzeug.exceptions import BadRequest, InternalServerError, MethodNotAllowed, NotFound, RequestEntityTooLarge
+
+from regresja import DEFAULT_MODEL_PATH, trenuj_i_zapisz_model, wycen_mieszkanie
+from walidacja import (
+    BladBazyDanych,
+    BladWalidacjiDanych,
+    BladZadaniaJSON,
+    pobierz_json_payload,
+    sprawdz_polaczenie_z_baza,
+    zaladuj_oferty_do_trenowania,
+)
 
 app = Flask(__name__)
+app.json.ensure_ascii = False
+app.json.sort_keys = False
+app.config.setdefault("MODEL_PATH", DEFAULT_MODEL_PATH)
+app.config.setdefault("MAX_CONTENT_LENGTH", 10 * 1024 * 1024)
 
 
-@app.route("/")
+@app.errorhandler(BladZadaniaJSON)
+def obsluz_blad_zadania_json(err: BladZadaniaJSON):
+    """Zwraca HTTP 400 przy niepoprawnym lub brakujacym obiekcie JSON."""
+    odpowiedz = {"error": err.komunikat}
+    if err.szczegoly:
+        odpowiedz["details"] = err.szczegoly
+    return jsonify(odpowiedz), 400
+
+
+@app.errorhandler(BladWalidacjiDanych)
+def obsluz_blad_walidacji(err: BladWalidacjiDanych):
+    """Zwraca HTTP 422 przy bledach walidacji pol wejsciowych."""
+    return jsonify({
+        "error": err.komunikat,
+        "details": err.szczegoly,
+    }), 422
+
+
+@app.errorhandler(BladBazyDanych)
+def obsluz_blad_bazy(err: BladBazyDanych):
+    """Zwraca HTTP 503 przy braku polaczenia z baza PostgreSQL."""
+    return jsonify({
+        "error": "Blad polaczenia z baza danych PostgreSQL.",
+        "details": str(err),
+    }), 503
+
+
+@app.errorhandler(BadRequest)
+def obsluz_bad_request(_err: BadRequest):
+    return jsonify({"error": "Niepoprawne zadanie HTTP."}), 400
+
+
+@app.errorhandler(NotFound)
+def obsluz_not_found(_err: NotFound):
+    return jsonify({"error": "Nie znaleziono zasobu."}), 404
+
+
+@app.errorhandler(MethodNotAllowed)
+def obsluz_method_not_allowed(_err: MethodNotAllowed):
+    return jsonify({"error": "Niedozwolona metoda HTTP."}), 405
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def obsluz_request_too_large(_err: RequestEntityTooLarge):
+    return jsonify({"error": "Przekroczono maksymalny rozmiar zadania."}), 413
+
+
+@app.errorhandler(InternalServerError)
+def obsluz_internal_error(_err: InternalServerError):
+    return jsonify({"error": "Wewnetrzny blad serwera AI."}), 500
+
+
+@app.route("/", methods=["GET"])
 def index():
+    """Informacje podstawowe o serwisie i dostepnych endpointach."""
     return jsonify({
         "status": "online",
         "service": "AI & Analytics Service",
         "python_version": sys.version,
-    })
+        "endpoints": [
+            "GET /",
+            "GET /health",
+            "POST /api/ai/predict-price",
+            "POST /api/ai/train-regression",
+        ],
+    }), 200
 
 
-@app.route("/health")
+@app.route("/health", methods=["GET"])
 def health():
-    return jsonify({"status": "healthy"}), 200
+    """Endpoint healthcheck z opcjonalnym sprawdzeniem polaczenia z PostgreSQL."""
+    odpowiedz = {"status": "healthy"}
+    check_db = request.args.get("check_db", "").strip().lower()
+    if check_db in ("1", "true", "yes"):
+        odpowiedz["database"] = "connected" if sprawdz_polaczenie_z_baza() else "unavailable"
+    return jsonify(odpowiedz), 200
 
 
 @app.route("/api/ai/predict-price", methods=["POST"])
 def predict_price():
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict):
-        return jsonify({"error": "Wymagany poprawny obiekt JSON w tresci zadania."}), 400
+    """Wycena pojedynczego mieszkania na podstawie przekazanego obiektu JSON."""
+    payload = pobierz_json_payload(wymagany=True)
+    wynik = wycen_mieszkanie(payload, model_path=app.config["MODEL_PATH"])
+    return jsonify(wynik), 200
 
-    try:
-        wynik = wycen_mieszkanie(payload)
-        return jsonify(wynik), 200
-    except BladWalidacjiDanych as err:
-        return jsonify({
-            "error": "Blad walidacji danych wejsciowych.",
-            "details": err.szczegoly,
-        }), 422
+
+@app.route("/api/ai/train-regression", methods=["POST"])
+def train_regression():
+    """Trenuje model regresji z ofert z PostgreSQL lub z payloadu JSON od Laravela."""
+    payload = pobierz_json_payload(wymagany=False)
+    oferty, zrodlo = zaladuj_oferty_do_trenowania(payload=payload)
+    artefakt = trenuj_i_zapisz_model(
+        dane=oferty,
+        model_path=app.config["MODEL_PATH"],
+        zrodlo_danych=zrodlo,
+    )
+    return jsonify({
+        "status": "trained",
+        "model": artefakt["model_name"],
+        "mae": artefakt["mae"],
+        "train_size": artefakt["train_size"],
+        "test_size": artefakt["test_size"],
+        "liczba_ofert": len(oferty),
+        "zrodlo_danych": artefakt["zrodlo_danych"],
+        "wagi_cech": artefakt["wagi_cech"],
+    }), 200
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    host = os.getenv("FLASK_HOST", "0.0.0.0")
+    port = int(os.getenv("FLASK_PORT", "5000"))
+    debug = os.getenv("FLASK_DEBUG", "1").lower() in ("1", "true", "yes")
+    app.run(host=host, port=port, debug=debug)

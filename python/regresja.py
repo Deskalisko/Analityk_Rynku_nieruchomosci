@@ -23,17 +23,10 @@ from preprocessing import (
     wczytaj_oferty_z_json,
     zbuduj_preprocesor_regresji,
 )
+from walidacja import BladWalidacjiDanych, _wyciagnij_nazwe_osiedla_z_obiektu
 
 MODELS_DIR = Path(__file__).resolve().parent / "models"
 DEFAULT_MODEL_PATH = MODELS_DIR / "regresja_linear.joblib"
-
-
-class BladWalidacjiDanych(ValueError):
-    """Wyjatek zglaszany przy niepoprawnych danych wejsciowych do wyceny."""
-
-    def __init__(self, szczegoly: dict[str, str]):
-        super().__init__("Niepoprawne dane wejsciowe")
-        self.szczegoly = szczegoly
 
 
 def pobierz_mape_osiedli(database_url: str | None = None) -> dict[str, str]:
@@ -74,6 +67,7 @@ def trenuj_i_zapisz_model(
     dane: pd.DataFrame | list[dict[str, Any]] | None = None,
     model_path: Path | str = DEFAULT_MODEL_PATH,
     database_url: str | None = None,
+    zrodlo_danych: str | None = None,
 ) -> dict[str, Any]:
     """Trenuje LinearRegression na podziale 80/20, liczy MAE na tescie i zapisuje artefakt .joblib."""
     if dane is None:
@@ -85,7 +79,7 @@ def trenuj_i_zapisz_model(
             zrodlo = "json"
     else:
         surowe = dane
-        zrodlo = "payload"
+        zrodlo = zrodlo_danych or "payload"
 
     df_clean = przygotuj_dataframe(surowe)
     if len(df_clean) < 5:
@@ -201,9 +195,12 @@ def waliduj_dane_wyceny(
     if raw_czynsz is not None and raw_czynsz != "":
         czynsz = _parsuj_liczbe(raw_czynsz, "czynsz", bledy, min_val=0.0, ostro_wieksza=False)
 
-    osiedle_nazwa: str | None = None
-    if raw_osiedle is not None and not isinstance(raw_osiedle, bool) and str(raw_osiedle).strip() != "":
-        osiedle_nazwa = str(raw_osiedle).strip()
+    osiedle_nazwa, zagniezdzone_id = _wyciagnij_nazwe_osiedla_z_obiektu(raw_osiedle)
+    if raw_osiedle_id is None:
+        raw_osiedle_id = zagniezdzone_id
+
+    if osiedle_nazwa is not None:
+        pass
     elif raw_osiedle_id is not None:
         klucz_id = ""
         if isinstance(raw_osiedle_id, bool):
