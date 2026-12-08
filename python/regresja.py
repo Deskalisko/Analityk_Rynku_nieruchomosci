@@ -17,6 +17,7 @@ from preprocessing import (
     DEFAULT_DATABASE_URL,
     RANDOM_STATE,
     TEST_SIZE,
+    odfiltruj_anomalie_regresji,
     podziel_dane_regresji,
     przygotuj_dataframe,
     wczytaj_oferty_z_bazy,
@@ -91,11 +92,24 @@ def trenuj_i_zapisz_model(
         random_state=RANDOM_STATE,
     )
 
-    pipeline = zbuduj_pipeline_regresji()
-    pipeline.fit(x_train, y_train)
+    #odcinamy anomalie wylacznie na train (granice z train), zeby DBSCAN dalej je widzial w bazie
+    x_train_fit, y_train_fit, granice_iqr = odfiltruj_anomalie_regresji(x_train, y_train)
 
-    y_pred = pipeline.predict(x_test)
-    mae = float(mean_absolute_error(y_test, y_pred))
+    pipeline = zbuduj_pipeline_regresji()
+    pipeline.fit(x_train_fit, y_train_fit)
+
+    y_pred_all = pipeline.predict(x_test)
+    mae_z_anomaliami = float(mean_absolute_error(y_test, y_pred_all))
+    if granice_iqr is not None:
+        dolna, gorna = granice_iqr
+        cena_m2_test = y_test / x_test["metraz"]
+        maska_test = (cena_m2_test >= dolna) & (cena_m2_test <= gorna)
+        if int(maska_test.sum()) > 0:
+            mae = float(mean_absolute_error(y_test.loc[maska_test], y_pred_all[maska_test.to_numpy()]))
+        else:
+            mae = mae_z_anomaliami
+    else:
+        mae = mae_z_anomaliami
 
     wagi_cech = wyciagnij_wagi_cech(pipeline)
     intercept = float(pipeline.named_steps["model"].intercept_)
@@ -109,11 +123,13 @@ def trenuj_i_zapisz_model(
         "pipeline": pipeline,
         "model_name": "LinearRegression",
         "mae": round(mae, 2),
+        "mae_z_anomaliami": round(mae_z_anomaliami, 2),
+        "odfiltrowane_anomalie_train": int(len(x_train) - len(x_train_fit)),
         "intercept": round(intercept, 2),
         "wagi_cech": wagi_cech,
         "osiedla_mapa": osiedla_mapa,
         "znane_osiedla": sorted(df_clean["osiedle"].dropna().unique().tolist()),
-        "train_size": int(len(x_train)),
+        "train_size": int(len(x_train_fit)),
         "test_size": int(len(x_test)),
         "zrodlo_danych": zrodlo,
     }

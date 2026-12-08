@@ -15,6 +15,7 @@ from preprocessing import (  # noqa: E402
     CECHY_REGRESJI_KAT,
     CECHY_REGRESJI_NUM,
     KOLUMNA_CELU,
+    odfiltruj_anomalie_regresji,
     podziel_dane_regresji,
     przygotuj_dataframe,
     przygotuj_macierz_klastrowania,
@@ -123,6 +124,18 @@ class PreprocessingTest(unittest.TestCase):
         np.testing.assert_allclose(x_scaled.mean(axis=0), np.zeros(len(CECHY_KLASTROWANIA)), atol=1e-9)
         np.testing.assert_allclose(x_scaled.std(axis=0), np.ones(len(CECHY_KLASTROWANIA)), atol=1e-9)
         self.assertIsNotNone(scaler)
+
+    def test_odfiltruj_anomalie_regresji_usuwa_skrajne_ceny_m2(self):
+        oferty = wczytaj_oferty_z_json()
+        df = przygotuj_dataframe(oferty)
+        x_train, _, y_train, _ = podziel_dane_regresji(df)
+
+        x_fit, y_fit, granice = odfiltruj_anomalie_regresji(x_train, y_train)
+        self.assertIsNotNone(granice)
+        self.assertLess(len(x_fit), len(x_train))
+        self.assertGreater(len(x_fit), 100)
+        cena_m2_po = y_fit / x_fit["metraz"]
+        self.assertLessEqual(float(cena_m2_po.max()), granice[1])
 
 
 if __name__ == "__main__":

@@ -20,7 +20,50 @@
 
 ---
 
-## 2. Uruchomienie i obsługa (Docker)
+## 2. Pierwsze uruchomienie na nowym komputerze (po `git clone`)
+
+Uruchom Docker Desktop wykonaj kolejno w katalogu projektu:
+
+1. **Utwórz plik `.env` dla Laravela** (nie jest trzymany w repozytorium):
+
+   ```powershell
+   copy laravel\.env.example laravel\.env
+   ```
+
+   Upewnij się, że w `laravel\.env` masz ustawioną bazę PostgreSQL z Dockera:
+
+   ```env
+   DB_CONNECTION=pgsql
+   DB_HOST=postgres
+   DB_PORT=5432
+   DB_DATABASE=analityk_nieruchomosci
+   DB_USERNAME=postgres
+   DB_PASSWORD=123
+   ```
+
+2. **Zbuduj i uruchom wszystkie kontenery:**
+
+   ```powershell
+   docker compose up -d --build
+   ```
+
+3. **Zainstaluj zależności Laravela (`vendor/`), wygeneruj klucz i uruchom migracje + seedy:**
+
+   ```powershell
+   docker exec -it analityk_laravel composer install
+   docker exec -it analityk_laravel php artisan key:generate
+   docker exec -it analityk_laravel php artisan migrate --seed
+   ```
+
+4. **Adresy lokalne po uruchomieniu:**
+   - **Frontend (React SPA):** `http://localhost:5173`
+   - **Backend API (Laravel):** `http://localhost:8000`
+   - **Serwis AI (Python Flask):** `http://localhost:5000`
+   - **PostgreSQL (z Windowsa / pgAdmin 4):** `localhost:5433` (baza `analityk_nieruchomosci`, user `postgres`, hasło `123`)
+
+---
+
+## 3. Uruchomienie i obsługa (Docker)
 
 Uruchomienie całego projektu z przebudową obrazów (po zmianach w `Dockerfile`, `requirements.txt`, `package.json`):
 
@@ -104,29 +147,45 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    ```powershell
    docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT (SELECT COUNT(*) FROM osiedla) AS osiedla, (SELECT COUNT(*) FROM spoldzielnie) AS spoldzielnie, (SELECT COUNT(*) FROM uzytkownicy) AS uzytkownicy, (SELECT COUNT(*) FROM ogloszenia) AS ogloszenia, (SELECT COUNT(*) FROM ulubione) AS ulubione, (SELECT COUNT(*) FROM zgloszenia_czynszu) AS zgloszenia;"
    ```
-6. **Przetestuj moduł przygotowania danych AI (`#21` — podgląd dla developera przed podpięciem pod API Flaska):**
-   - Podgląd wczytania ofert z PostgreSQL i podziału 80/20 (`120` train / `30` test, `15` cech po One-Hot Encoding, macierz `(150, 4)` pod klastrowanie):
+6. **Przetestuj moduł przygotowania danych AI (`#21` — podgląd z PostgreSQL przed podpięciem pod API Flaska):**
+   - Wpisz w PowerShellu, aby sprawdzić wczytanie `150` ofert z bazy, czyszczenie braków, podział `80/20` (`120/30`), `15` cech po One-Hot Encoding oraz macierz `(150, 4)` pod klastrowanie:
    ```powershell
    docker exec analityk_python python preprocessing.py
    ```
-   - Testy automatyczne (`unittest`):
-   ```powershell
-   docker exec analityk_python python -m unittest discover -s tests -v
-   ```
 7. **Przetestuj mikroserwis AI we Flasku (`#20`, `#23`, `#24`):**
-   - Sprawdzenie stanu serwisu oraz połączenia z PostgreSQL:
+   - **Jak działa model (2 etapy):** `POST /api/ai/train-regression` uczy regresję na aktualnych ofertach z PostgreSQL i zapisuje gotowy model do pliku `python/models/regresja_linear.joblib` (odpala się rzadko, np. po zmianie danych). Z kolei `POST /api/ai/predict-price` nie trenuje już niczego od zera — tylko wczytuje gotowy plik `.joblib` i wylicza cenę.
+   - **Przeglądarka:** wejdź na `http://localhost:5000/` (lista aktywnych endpointów AI).
+   - **PowerShell — status i połączenie z PostgreSQL** (powinno zwrócić `status: healthy` i `database: connected`):
    ```powershell
    Invoke-RestMethod http://localhost:5000/health?check_db=1
    ```
-   - Test poprawnej wyceny mieszkania (`200 OK`):
-   ```powershell
-   Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-price -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":55,"liczba_pokoi":3,"czynsz":500,"osiedle":"Baranówka"}'))
-   ```
-   - Test trenowania modelu regresji na aktualnych ofertach z PostgreSQL (`200 OK`):
+   - **PowerShell — trening modelu regresji na aktualnych ofertach z PostgreSQL** (powinno zwrócić `zrodlo_danych: postgresql`, `odfiltrowane_anomalie_train: 8`, `train_size: 112`, `mae` ok. `38 044` PLN i dodatnią wagę `num__metraz`):
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/train-regression -Method Post -ContentType "application/json" -Body "{}"
    ```
-   - Pełny pakiet testów automatycznych Pythona (preprocessing, regresja, walidacja JSON i kody `200/400/404/405/413/422/503`):
+   - **PowerShell — wycena pojedynczego mieszkania (`200 OK`):**
+     - Zamiast PowerShella możesz też użyć **Postmana / Thunder Clienta w VS Code** (wysyłając zwykły JSON na `POST http://localhost:5000/api/ai/predict-price`). W samym JSON-ie zmieniasz następujące pola:
+       - `metraz` — liczba `> 0` (wymagane, np. `35`, `55.5`, `80`),
+       - `liczba_pokoi` — liczba całkowita `> 0` (wymagane, np. `1`, `2`, `3`, `4`),
+       - `czynsz` — liczba `>= 0` (opcjonalne, np. `450`, `600`; jeśli pominiesz to pole, model sam wstawi medianę),
+       - `osiedle` (nazwa) **albo** `osiedle_id` (`1`–`12` z tabeli `osiedla`): `1: Śródmieście`, `2: Baranówka`, `3: Nowe Miasto`, `4: Drabinianka`, `5: Słocina`, `6: Zalesie`, `7: Pobitno`, `8: Projektant (Przybyszówka)`, `9: Staromieście`, `10: Kmity`, `11: 1000-lecia`, `12: Staroniwa`.
+     - Podgląd aktualnych osiedli i ich średnich cen z bazy PostgreSQL (możesz też zobaczyć w pgAdmin 4):
+   ```powershell
+   docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT id, nazwa, srednia_cena_m2 FROM osiedla ORDER BY id;"
+   ```
+     - Przykład 1 — pełna oferta (`Baranówka`, `55 m2`, `3 pokoje`, `czynsz 500` — powinno wycenić na ok. `463 tys. PLN`):
+   ```powershell
+   Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-price -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":55,"liczba_pokoi":3,"czynsz":500,"osiedle":"Baranówka"}'))
+   ```
+     - Przykład 2 — kalkulator gościa bez czynszu (`Śródmieście`, `50 m2`, `2 pokoje` — imputer uzupełnia medianę czynszu, wynik ok. `572 tys. PLN`; zamiast `"osiedle":"Śródmieście"` można podać `"osiedle_id":1`):
+   ```powershell
+   Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-price -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":50,"liczba_pokoi":2,"osiedle":"Śródmieście"}'))
+   ```
+   - **PowerShell — test walidacji błędnych danych (`HTTP 422`):** powinno zwrócić odpowiedź JSON z listą błędów w `details` dla ujemnego metrażu, ułamkowej liczby pokoi i braku osiedla:
+   ```powershell
+   curl.exe -i -X POST http://localhost:5000/api/ai/predict-price -H "Content-Type: application/json" -d '{\"metraz\":-10,\"liczba_pokoi\":2.5}'
+   ```
+   - **PowerShell — pełny pakiet testów automatycznych Pythona** (`19` testów: preprocessing, regresja i obsługa kodów `200/400/404/405/413/422/503`):
    ```powershell
    docker exec analityk_python python -m unittest discover -s tests -v
    ```
@@ -141,7 +200,7 @@ Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi
 
 ---
 
-## 3. Baza danych PostgreSQL (Docker)
+## 4. Baza danych PostgreSQL (Docker)
 
 Baza startuje automatycznie w kontenerze `analityk_postgres`:
 
@@ -164,7 +223,7 @@ Backup bazy z kontenera Docker (zapisuje czysty plik `.sql` w folderze projektu)
 
 ---
 
-## 4. Opcjonalne narzędzia lokalne na Windowsa
+## 5. Opcjonalne narzędzia lokalne na Windowsa
 
 Jeśli chcesz przeglądać bazę graficznie z Windowsa (łącząc się do Dockera na `localhost:5433`):
 
@@ -176,55 +235,12 @@ Jeśli chcesz przeglądać bazę graficznie z Windowsa (łącząc się do Docker
 
 ---
 
-## 5. Dokumentacja (LaTeX)
+## 6. Dokumentacja (LaTeX)
 
 Formatka dokumentacji technicznej w LaTeX znajduje się w folderze `Dokumentacja/` (kompilowana lokalnie).
 
 ---
 
-## 6. Harmonogram i GitHub Project
+## 7. Harmonogram i GitHub Project
 
 - **Tablica zadań i Roadmapa:** [GitHub Project #2](https://github.com/users/Deskalisko/projects/2) (widoki `Roadmap`, `Board`, `Backlog`; 7 etapów `M0–M6`, 3-poziomowy podział `Epik -> Moduł -> Zadanie`).
-
----
-
-## 7. Pierwsze uruchomienie na nowym komputerze (po `git clone`)
-
-Uruchom Docker Desktop wykonaj kolejno w katalogu projektu:
-
-1. **Utwórz plik `.env` dla Laravela** (nie jest trzymany w repozytorium):
-
-   ```powershell
-   copy laravel\.env.example laravel\.env
-   ```
-
-   Upewnij się, że w `laravel\.env` masz ustawioną bazę PostgreSQL z Dockera:
-
-   ```env
-   DB_CONNECTION=pgsql
-   DB_HOST=postgres
-   DB_PORT=5432
-   DB_DATABASE=analityk_nieruchomosci
-   DB_USERNAME=postgres
-   DB_PASSWORD=123
-   ```
-
-2. **Zbuduj i uruchom wszystkie kontenery:**
-
-   ```powershell
-   docker compose up -d --build
-   ```
-
-3. **Zainstaluj zależności Laravela (`vendor/`), wygeneruj klucz i uruchom migracje + seedy:**
-
-   ```powershell
-   docker exec -it analityk_laravel composer install
-   docker exec -it analityk_laravel php artisan key:generate
-   docker exec -it analityk_laravel php artisan migrate --seed
-   ```
-
-4. **Adresy lokalne po uruchomieniu:**
-   - **Frontend (React SPA):** `http://localhost:5173`
-   - **Backend API (Laravel):** `http://localhost:8000`
-   - **Serwis AI (Python Flask):** `http://localhost:5000`
-   - **PostgreSQL (z Windowsa / pgAdmin 4):** `localhost:5433` (baza `analityk_nieruchomosci`, user `postgres`, hasło `123`)

@@ -18,6 +18,7 @@ from walidacja import (
 app = Flask(__name__)
 app.json.ensure_ascii = False
 app.json.sort_keys = False
+app.json.mimetype = "application/json; charset=utf-8"
 app.config.setdefault("MODEL_PATH", DEFAULT_MODEL_PATH)
 app.config.setdefault("MAX_CONTENT_LENGTH", 10 * 1024 * 1024)
 
@@ -122,6 +123,8 @@ def train_regression():
         "status": "trained",
         "model": artefakt["model_name"],
         "mae": artefakt["mae"],
+        "mae_z_anomaliami": artefakt.get("mae_z_anomaliami"),
+        "odfiltrowane_anomalie_train": artefakt.get("odfiltrowane_anomalie_train", 0),
         "train_size": artefakt["train_size"],
         "test_size": artefakt["test_size"],
         "liczba_ofert": len(oferty),

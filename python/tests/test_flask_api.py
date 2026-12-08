@@ -84,6 +84,7 @@ class FlaskApiTest(unittest.TestCase):
             },
         )
         self.assertEqual(resp.status_code, 200)
+        self.assertIn("charset=utf-8", resp.content_type.lower())
         surowy_tekst = resp.get_data(as_text=True)
         self.assertIn("Śródmieście", surowy_tekst)
         self.assertEqual(resp.get_json()["dane_wejsciowe"]["osiedle"], "Śródmieście")

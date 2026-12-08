@@ -11,3 +11,4 @@ dominik -> zmiana liczby ofert na 150 (140 standardowych + 10 anomalii), inne op
 dominik -> preprocessing danych i podzial train/test 80/20 (preprocessing.py + testy unittest)
 kamil -> zadania #23 i #24: regresja LinearRegression z OneHotEncoder dla osiedla, wyliczenie MAE, zapis .joblib, endpoint POST /api/ai/predict-price oraz testy unittest
 nikolas -> zadanie #20: aplikacja Flask na porcie 5000 (walidacja JSON, kody 200/400/404/405/413/422/503, ladowanie ofert z PostgreSQL lub payloadu, endpoint /api/ai/train-regression + testy unittest)
+dominik -> odfiltrowanie anomalii IQR w treningu regresji (preprocessing.py/regresja.py), poprawka charset=utf-8 w Flasku i uporzadkowanie README.md

@@ -47,9 +47,12 @@ class RegresjaTest(unittest.TestCase):
             self.assertTrue(model_path.exists())
             wczytany = joblib.load(model_path)
             self.assertEqual(wczytany["model_name"], "LinearRegression")
-            self.assertEqual(wczytany["train_size"], 120)
+            self.assertLess(wczytany["train_size"], 120)
+            self.assertGreater(wczytany["odfiltrowane_anomalie_train"], 0)
             self.assertEqual(wczytany["test_size"], 30)
             self.assertGreater(wczytany["mae"], 0.0)
+            self.assertLess(wczytany["mae"], 60000.0)
+            self.assertGreater(wczytany["wagi_cech"]["num__metraz"], 0.0)
 
             wynik = wycen_mieszkanie(
                 {

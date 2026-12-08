@@ -118,6 +118,29 @@ def podziel_dane_regresji(
     return train_test_split(x, y, test_size=test_size, random_state=random_state)
 
 
+def odfiltruj_anomalie_regresji(
+    x_train: pd.DataFrame,
+    y_train: pd.Series,
+    mnoznik_iqr: float = 1.5,
+) -> tuple[pd.DataFrame, pd.Series, tuple[float, float] | None]:
+    """Odcina skrajne ceny za m2 w zbiorze train metoda IQR, zeby anomalie nie psuly wag regresji."""
+    if len(x_train) < 10:
+        return x_train, y_train, None
+
+    cena_m2 = y_train / x_train["metraz"]
+    q1 = float(cena_m2.quantile(0.25))
+    q3 = float(cena_m2.quantile(0.75))
+    iqr = q3 - q1
+    dolna = q1 - mnoznik_iqr * iqr
+    gorna = q3 + mnoznik_iqr * iqr
+
+    maska = (cena_m2 >= dolna) & (cena_m2 <= gorna)
+    if int(maska.sum()) < 4:
+        return x_train, y_train, None
+
+    return x_train.loc[maska].copy(), y_train.loc[maska].copy(), (dolna, gorna)
+
+
 def zbuduj_preprocesor_regresji(skaluj_numeryczne: bool = False) -> ColumnTransformer:
     """Tworzy niedopasowany ColumnTransformer dla cech numerycznych i osiedla (OHE)."""
     kroki_num: list[tuple[str, Any]] = [("imputer", SimpleImputer(strategy="median"))]
