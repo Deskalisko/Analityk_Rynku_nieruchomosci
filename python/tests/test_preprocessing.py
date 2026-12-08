@@ -61,16 +61,16 @@ class PreprocessingTest(unittest.TestCase):
 
     def test_podzial_80_20_jest_deterministyczny_i_rozlaczny(self):
         oferty = wczytaj_oferty_z_json()
-        self.assertEqual(len(oferty), 150)
+        self.assertEqual(len(oferty), 220)
 
         df = przygotuj_dataframe(oferty)
         x_train_1, x_test_1, y_train_1, y_test_1 = podziel_dane_regresji(df)
         x_train_2, x_test_2, y_train_2, y_test_2 = podziel_dane_regresji(df)
 
-        self.assertEqual(len(x_train_1), 120)
-        self.assertEqual(len(x_test_1), 30)
-        self.assertEqual(len(y_train_1), 120)
-        self.assertEqual(len(y_test_1), 30)
+        self.assertEqual(len(x_train_1), 176)
+        self.assertEqual(len(x_test_1), 44)
+        self.assertEqual(len(y_train_1), 176)
+        self.assertEqual(len(y_test_1), 44)
         self.assertTrue(set(x_train_1.index).isdisjoint(set(x_test_1.index)))
         self.assertEqual(list(x_train_1.index), list(x_train_2.index))
         self.assertEqual(list(x_test_1.columns), CECHY_REGRESJI_NUM + CECHY_REGRESJI_KAT)

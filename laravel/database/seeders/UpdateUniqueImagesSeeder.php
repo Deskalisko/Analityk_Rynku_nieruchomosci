@@ -18,7 +18,9 @@ class UpdateUniqueImagesSeeder extends Seeder
         'drawing', 'map', 'plan', 'logo', 'herb', 'flaga', 'flag', 'old', 'vintage',
         'urine', 'diversion', 'hut', 'beach', 'hotel', 'office', 'school', 'szkoła',
         'hospital', 'prison', 'ship', 'train', 'motel', 'sanatorium', 'strawberry',
-        'tractor', 'dingy', 'ptaków', 'dawne stajnie', 'abandoned', 'graffiti',
+        'tractors', 'dingy', 'ptaków', 'dawne stajnie', 'abandoned', 'graffiti',
+        'pożar', 'pozar', 'pks ', 'jelcz', 'karosa', 'toilet', 'lincoln',
+        'ugandan', 'ladakhi', 'elanex', 'pgr', 'workout', 'dog ', 'sauna',
     ];
 
     public function run(): void
@@ -32,14 +34,15 @@ class UpdateUniqueImagesSeeder extends Seeder
         $updated = 0;
         $poolIndex = 0;
 
+        $poolCount = count($pool);
         foreach ($ogloszenia as $ogloszenie) {
             //Pomijamy wlasne pliki wgrane przez uzytkownika na backendzie
             if ($ogloszenie->obrazek && ! str_starts_with($ogloszenie->obrazek, 'http')) {
                 continue;
             }
 
-            if (isset($pool[$poolIndex])) {
-                $ogloszenie->obrazek = $pool[$poolIndex];
+            if ($poolCount > 0) {
+                $ogloszenie->obrazek = $pool[$poolIndex % $poolCount];
                 $ogloszenie->save();
                 $poolIndex++;
                 $updated++;
@@ -55,15 +58,18 @@ class UpdateUniqueImagesSeeder extends Seeder
     private function fetchWikimediaPool(): array
     {
         $queries = [
+            ['type' => 'cat', 'q' => 'Category:Apartment_buildings_in_Poland'],
             ['type' => 'cat', 'q' => 'Category:Blocks_of_flats_in_Poland'],
             ['type' => 'cat', 'q' => 'Category:Housing_estates_in_Poland'],
             ['type' => 'search', 'q' => 'intitle:"Interior of apartment"'],
+            ['type' => 'search', 'q' => 'intitle:modern intitle:living intitle:room'],
             ['type' => 'search', 'q' => 'intitle:modern intitle:kitchen'],
             ['type' => 'search', 'q' => 'intitle:modern intitle:bedroom'],
             ['type' => 'search', 'q' => 'intitle:modern intitle:bathroom'],
             ['type' => 'search', 'q' => 'intitle:apartment intitle:living intitle:room'],
             ['type' => 'search', 'q' => 'intitle:apartment intitle:kitchen'],
             ['type' => 'search', 'q' => 'intitle:apartment intitle:bedroom'],
+            ['type' => 'search', 'q' => 'intitle:osiedle intitle:mieszkaniowe'],
             ['type' => 'search', 'q' => 'intitle:blok intitle:mieszkalny'],
             ['type' => 'search', 'q' => 'intitle:apartamentowiec'],
         ];

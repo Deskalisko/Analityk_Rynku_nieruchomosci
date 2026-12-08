@@ -6,8 +6,8 @@ from shapely.geometry import Point, shape
 
 
 RANDOM_SEED = 42
-STANDARD_COUNT = 140
-ANOMALY_COUNT = 10
+STANDARD_COUNT = 206
+ANOMALY_COUNT = 14
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -130,9 +130,8 @@ def generuj_oferty():
 
     image_pool = [item["url"] for item in wikimedia_items]
     rng.shuffle(image_pool)
-    needed = STANDARD_COUNT + ANOMALY_COUNT
-    if len(image_pool) < needed:
-        raise ValueError(f"Za malo unikalnych zdjec Wikimedia ({len(image_pool)} < {needed})")
+    if not image_pool:
+        raise ValueError("Pusta pula zdjec Wikimedia w wikimedia_urls.json")
 
     osiedle_spoldzielnie = {}
     for sp in spoldzielnie_data:
@@ -209,7 +208,7 @@ def generuj_oferty():
             "lat": lat,
             "lon": lon,
             "klastr_id": None,
-            "obrazek": image_pool[img_idx],
+            "obrazek": image_pool[img_idx % len(image_pool)],
         })
         img_idx += 1
 
@@ -249,7 +248,7 @@ def generuj_oferty():
             "lat": lat,
             "lon": lon,
             "klastr_id": None,
-            "obrazek": image_pool[img_idx],
+            "obrazek": image_pool[img_idx % len(image_pool)],
         })
         img_idx += 1
 

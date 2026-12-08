@@ -135,7 +135,7 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    ```powershell
    docker exec -it analityk_laravel php artisan test
    ```
-4. **Przetestuj generator danych Rzeszowa w Pythonie** (generuje 150 ofert — 140 standardowych + 10 anomalii — w granicach 12 osiedli, w tym 24 bez spółdzielni, z realistycznymi opisami i 150 unikalnymi linkami Wikimedia, i aktualizuje dane seedera Laravela):
+4. **Przetestuj generator danych Rzeszowa w Pythonie** (generuje 220 ofert: 206 standardowych + 14 anomalii w granicach 12 osiedli, w tym 37 bez spółdzielni, z realistycznymi opisami i sprawdzoną pulą 150 zdjęć Wikimedia przypisaną cyklicznie, i aktualizuje dane seedera Laravela):
    ```powershell
    docker exec -it analityk_python python generator_ofert.py
    ```
@@ -148,7 +148,7 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT (SELECT COUNT(*) FROM osiedla) AS osiedla, (SELECT COUNT(*) FROM spoldzielnie) AS spoldzielnie, (SELECT COUNT(*) FROM uzytkownicy) AS uzytkownicy, (SELECT COUNT(*) FROM ogloszenia) AS ogloszenia, (SELECT COUNT(*) FROM ulubione) AS ulubione, (SELECT COUNT(*) FROM zgloszenia_czynszu) AS zgloszenia;"
    ```
 6. **Przetestuj moduł przygotowania danych AI (`#21` — podgląd z PostgreSQL przed podpięciem pod API Flaska):**
-   - Wpisz w PowerShellu, aby sprawdzić wczytanie `150` ofert z bazy, czyszczenie braków, podział `80/20` (`120/30`), `15` cech po One-Hot Encoding oraz macierz `(150, 4)` pod klastrowanie:
+   - Wpisz w PowerShellu, aby sprawdzić wczytanie `220` ofert z bazy, czyszczenie braków, podział `80/20` (`176/44`), `15` cech po One-Hot Encoding oraz macierz `(220, 4)` pod klastrowanie:
    ```powershell
    docker exec analityk_python python preprocessing.py
    ```
@@ -159,9 +159,18 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
      - *Co jest w środku:* wszystkie 3 wytrenowane pipeline'y (`LinearRegression`, `DecisionTreeRegressor`, `RandomForestRegressor`) razem z dopasowanymi `OneHotEncoder` i `SimpleImputer`, wyliczone metryki `MAE`/`RMSE`, nazwa `best_model`, wagi cech i mapa osiedli.
      - *Po co i jak go odczytujemy:* przy każdej wycenie (`POST /api/ai/predict-price`) Flask nie musi za każdym razem pobierać ofert z PostgreSQL ani liczyć treningu z walidacją krzyżową. Wczytuje gotowy plik przez `joblib.load()` i zwraca wynik w ułamku sekundy. Plik nadpisuje się dopiero po ponownym uruchomieniu treningu, gdy zmienią się oferty w bazie.
    - **Jak wybieramy najlepszy model (`MAE`, `RMSE`) i dlaczego wygrywa `LinearRegression`:**
-     - *Podział na zbiór treningowy i testowy:* `150` ofert dzielimy na `120` treningowych (po odcięciu `8` skrajnych anomalii cenowych metodą IQR zostaje `112` do nauki) oraz `30` testowych. Każdy z 3 algorytmów wylicza potem ceny tych `30` mieszkań ze zbioru testowego i porównujemy je z prawdziwymi cenami.
+     - *Podział na zbiór treningowy i testowy:* `220` ofert dzielimy na `176` treningowych (po odcięciu `13` skrajnych anomalii cenowych metodą IQR zostaje `163` do nauki) oraz `44` testowych. Każdy z 3 algorytmów wylicza potem ceny tych `44` mieszkań ze zbioru testowego i porównujemy je z prawdziwymi cenami.
      - *Jak liczymy błąd (przykład dla 3 mieszkań):* załóżmy, że model pomylił się kolejno o `10 tys.`, `20 tys.` i `90 tys. PLN`. **`MAE`** to zwykła średnia z pomyłek: `(10 + 20 + 90) / 3 = 40 tys. PLN` (tyle myli się przeciętnie na jednym mieszkaniu). **`RMSE`** najpierw podnosi każdą pomyłkę do kwadratu, liczy średnią i wyciąga pierwiastek (daje ok. `54 tys. PLN`), przez co dużo mocniej karze za jedną dużą wpadkę (`90 tys.`) i zawsze jest większe lub równe `MAE`. System wybiera jako `best_model` ten model, który ma najniższe `RMSE` (przy remisie decyduje `MAE`).
-     - *Dlaczego u nas wygrywa `LinearRegression` (`MAE ok. 38 tys.`, `RMSE ok. 52 tys.`), a nie `DecisionTreeRegressor` (`MAE ok. 68 tys.`, `RMSE ok. 86 tys.`) czy `RandomForestRegressor` (`MAE ok. 57 tys.`, `RMSE ok. 74 tys.`):* na naszych danych cena rośnie przede wszystkim liniowo wraz z metrażem (każdy dodatkowy `m2` dodaje ok. `8 965 PLN`) plus konkretna korekta za dzielnicę (np. Śródmieście `+77 tys. PLN`, Baranówka `-65 tys. PLN`). `LinearRegression` od razu wyłapuje taki wzór i płynnie wycenia także rzadkie metraże. `DecisionTreeRegressor` działa jak seria pytań „tak/nie” i wrzuca oferty do przedziałów (np. *metraż > 55 m2?* daje średnią z mieszkań w tej grupie). Przy `112` ofertach na `12` osiedli w pojedynczym przedziale zostaje zaledwie kilka lokali, więc `DecisionTreeRegressor` łatwo dopasowuje się do pojedynczych przykładów zamiast ogólnej zależności. `RandomForestRegressor` uśrednia `100` takich drzew decyzyjnych, więc myli się mniej niż pojedynczy `DecisionTreeRegressor` (`RMSE 74 tys.` vs `86 tys.`), ale przy tak małej próbce i liniowej zależności nadal ustępuje `LinearRegression`. Gdy baza urośnie lub pojawią się zależności nieliniowe, `RandomForestRegressor` może wygrać i po przetrenowaniu z panelu admina system sam przełączy wtedy `best_model`.
+     - *Dlaczego u nas wygrywa `LinearRegression` (`MAE ok. 34 tys.`, `RMSE ok. 45 tys.`), a nie `DecisionTreeRegressor` (`MAE ok. 46 tys.`, `RMSE ok. 55 tys.`) czy `RandomForestRegressor` (`MAE ok. 40 tys.`, `RMSE ok. 48 tys.`):* na naszych danych cena rośnie przede wszystkim liniowo wraz z metrażem (każdy dodatkowy `m2` dodaje ok. `8 965 PLN`) plus konkretna korekta za dzielnicę (np. Śródmieście `+77 tys. PLN`, Baranówka `-65 tys. PLN`). `LinearRegression` od razu wyłapuje taki wzór i płynnie wycenia także rzadkie metraże. `DecisionTreeRegressor` działa jak seria pytań „tak/nie” i wrzuca oferty do przedziałów (np. *metraż > 55 m2?* daje średnią z mieszkań w tej grupie). Przy `163` ofertach na `12` osiedli w pojedynczym przedziale zostaje tylko kilkanaście lokali, więc `DecisionTreeRegressor` gorzej radzi sobie przy nietypowych metrażach niż prosta zależność liniowa. `RandomForestRegressor` uśrednia `100` takich drzew decyzyjnych, więc myli się dużo mniej niż pojedynczy `DecisionTreeRegressor`, ale przy przewadze zależności liniowej nadal lekko ustępuje `LinearRegression`. Gdy baza urośnie lub pojawią się zależności nieliniowe, `RandomForestRegressor` może wygrać i po przetrenowaniu z panelu admina system sam przełączy wtedy `best_model`.
+   - **Porównanie wyników po zwiększeniu bazy (`150` -> `220` ofert, dane z PostgreSQL):**
+
+     | Model | 150 ofert (`112/30` po IQR) | 220 ofert (`163/44` po IQR) | Zmiana `RMSE` |
+     | :--- | :--- | :--- | :--- |
+     | `LinearRegression` (**BEST**) | `MAE 38 044 PLN` / `RMSE 52 077 PLN` | `MAE 34 225 PLN` / `RMSE 44 967 PLN` | `-7 110 PLN` |
+     | `RandomForestRegressor` | `MAE 56 731 PLN` / `RMSE 73 895 PLN` | `MAE 39 802 PLN` / `RMSE 48 131 PLN` | `-25 764 PLN` |
+     | `DecisionTreeRegressor` | `MAE 67 952 PLN` / `RMSE 85 680 PLN` (`depth=None`) | `MAE 45 610 PLN` / `RMSE 54 715 PLN` (`depth=5`) | `-30 965 PLN` |
+
+     Większa liczba ofert (`220` zamiast `150`) poprawiła dokładność wszystkich trzech modeli: najbardziej zyskały `DecisionTreeRegressor` (spadek `RMSE` o blisko `31 tys. PLN` i stabilniejsze drzewo `max_depth=5` zamiast `None`) oraz `RandomForestRegressor` (spadek `RMSE` o ponad `25 tys. PLN`).
    - **Przeglądarka:** wejdź na `http://localhost:5000/` (lista aktywnych endpointów AI).
    - **PowerShell — status i połączenie z PostgreSQL** (powinno zwrócić `status: healthy` i `database: connected`):
    ```powershell

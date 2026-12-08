@@ -51,9 +51,9 @@ class RegresjaTest(unittest.TestCase):
             wczytany = joblib.load(model_path)
             self.assertIn(wczytany["best_model"], NAZWY_MODELI)
             self.assertEqual(wczytany["model_name"], wczytany["best_model"])
-            self.assertLess(wczytany["train_size"], 120)
+            self.assertLess(wczytany["train_size"], 176)
             self.assertGreater(wczytany["odfiltrowane_anomalie_train"], 0)
-            self.assertEqual(wczytany["test_size"], 30)
+            self.assertEqual(wczytany["test_size"], 44)
             self.assertGreater(len(wczytany["tree_cv_wyniki"]), 0)
             self.assertIn(wczytany["best_tree_max_depth"], [3, 4, 5, 6, 8, None])
 
