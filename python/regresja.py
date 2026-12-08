@@ -1,4 +1,4 @@
-"""Regresja liniowa (LinearRegression) do wyceny cen mieszkan w Rzeszowie."""
+"""Modele regresji (LinearRegression, DecisionTreeRegressor, RandomForestRegressor) do wyceny mieszkan."""
 import math
 from pathlib import Path
 from typing import Any
@@ -7,9 +7,12 @@ import joblib
 import pandas as pd
 import psycopg
 from psycopg.rows import dict_row
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+from sklearn.model_selection import cross_val_score
 from sklearn.pipeline import Pipeline
+from sklearn.tree import DecisionTreeRegressor
 
 from preprocessing import (
     CECHY_REGRESJI_KAT,
@@ -27,7 +30,9 @@ from preprocessing import (
 from walidacja import BladWalidacjiDanych, _wyciagnij_nazwe_osiedla_z_obiektu
 
 MODELS_DIR = Path(__file__).resolve().parent / "models"
-DEFAULT_MODEL_PATH = MODELS_DIR / "regresja_linear.joblib"
+DEFAULT_MODEL_PATH = MODELS_DIR / "regresja_models.joblib"
+DRZEWO_MAX_DEPTH_KANDYDACI: list[int | None] = [3, 4, 5, 6, 8, None]
+NAZWY_MODELI = ("LinearRegression", "DecisionTreeRegressor", "RandomForestRegressor")
 
 
 def pobierz_mape_osiedli(database_url: str | None = None) -> dict[str, str]:
@@ -42,26 +47,102 @@ def pobierz_mape_osiedli(database_url: str | None = None) -> dict[str, str]:
         return {}
 
 
-def zbuduj_pipeline_regresji() -> Pipeline:
-    """Buduje pipeline z OneHotEncoder dla osiedla oraz modelem LinearRegression."""
+def zbuduj_pipeline_regresji(estimator: Any = None) -> Pipeline:
+    """Buduje pipeline z OneHotEncoder dla osiedla oraz wybranym modelem regresji."""
     preprocesor = zbuduj_preprocesor_regresji(skaluj_numeryczne=False)
+    model = estimator if estimator is not None else LinearRegression()
     return Pipeline(
         steps=[
             ("preprocessor", preprocesor),
-            ("model", LinearRegression()),
+            ("model", model),
         ]
     )
 
 
+def dobierz_max_depth_drzewa(
+    x_train: pd.DataFrame,
+    y_train: pd.Series,
+    kandydaci: list[int | None] | None = None,
+) -> tuple[int | None, list[dict[str, Any]]]:
+    """Dobiera najlepsza glebokosc max_depth dla DecisionTree wylacznie przez CV na train."""
+    lista_kandydatow = DRZEWO_MAX_DEPTH_KANDYDACI if kandydaci is None else kandydaci
+    cv = min(5, len(x_train))
+    if cv < 2:
+        return 5, []
+
+    wyniki: list[dict[str, Any]] = []
+    for depth in lista_kandydatow:
+        #kazdy kandydat dostaje swiezy pipeline z OHE dopasowywanym wewnatrz foldow CV
+        pipeline = zbuduj_pipeline_regresji(
+            DecisionTreeRegressor(max_depth=depth, random_state=RANDOM_STATE)
+        )
+        scores = cross_val_score(
+            pipeline,
+            x_train,
+            y_train,
+            scoring="neg_root_mean_squared_error",
+            cv=cv,
+        )
+        wyniki.append({
+            "max_depth": depth,
+            "cv_rmse": round(float(-scores.mean()), 2),
+        })
+
+    najlepszy = min(wyniki, key=lambda item: item["cv_rmse"])
+    return najlepszy["max_depth"], wyniki
+
+
 def wyciagnij_wagi_cech(pipeline: Pipeline) -> dict[str, float]:
-    """Zwraca wagi cech z dopasowanego modelu LinearRegression."""
+    """Zwraca wagi cech (coef_) lub waznosc cech (feature_importances_) z dopasowanego modelu."""
     preprocesor = pipeline.named_steps["preprocessor"]
-    model: LinearRegression = pipeline.named_steps["model"]
+    model = pipeline.named_steps["model"]
     nazwy_cech = list(preprocesor.get_feature_names_out())
-    wagi = {}
-    for nazwa, wspolczynnik in zip(nazwy_cech, model.coef_):
-        wagi[str(nazwa)] = round(float(wspolczynnik), 4)
-    return wagi
+
+    if hasattr(model, "coef_"):
+        wartosci = model.coef_
+    elif hasattr(model, "feature_importances_"):
+        wartosci = model.feature_importances_
+    else:
+        return {}
+
+    return {
+        str(nazwa): round(float(wartosc), 4)
+        for nazwa, wartosc in zip(nazwy_cech, wartosci)
+    }
+
+
+def _policz_metryki_testowe(
+    y_test: pd.Series,
+    y_pred_all: Any,
+    x_test: pd.DataFrame,
+    granice_iqr: tuple[float, float] | None,
+) -> dict[str, float]:
+    """Liczy MAE i RMSE na calym tescie oraz po odfiltrowaniu anomalii wg granic IQR z train."""
+    mae_z_anomaliami = float(mean_absolute_error(y_test, y_pred_all))
+    rmse_z_anomaliami = float(root_mean_squared_error(y_test, y_pred_all))
+
+    if granice_iqr is not None:
+        dolna, gorna = granice_iqr
+        cena_m2_test = y_test / x_test["metraz"]
+        maska_test = (cena_m2_test >= dolna) & (cena_m2_test <= gorna)
+        if int(maska_test.sum()) > 0:
+            y_true_clean = y_test.loc[maska_test]
+            y_pred_clean = y_pred_all[maska_test.to_numpy()]
+            mae = float(mean_absolute_error(y_true_clean, y_pred_clean))
+            rmse = float(root_mean_squared_error(y_true_clean, y_pred_clean))
+        else:
+            mae = mae_z_anomaliami
+            rmse = rmse_z_anomaliami
+    else:
+        mae = mae_z_anomaliami
+        rmse = rmse_z_anomaliami
+
+    return {
+        "mae": round(mae, 2),
+        "rmse": round(rmse, 2),
+        "mae_z_anomaliami": round(mae_z_anomaliami, 2),
+        "rmse_z_anomaliami": round(rmse_z_anomaliami, 2),
+    }
 
 
 def trenuj_i_zapisz_model(
@@ -70,7 +151,7 @@ def trenuj_i_zapisz_model(
     database_url: str | None = None,
     zrodlo_danych: str | None = None,
 ) -> dict[str, Any]:
-    """Trenuje LinearRegression na podziale 80/20, liczy MAE na tescie i zapisuje artefakt .joblib."""
+    """Trenuje 3 modele regresji na podziale 80/20, wybiera najlepszy po RMSE/MAE i zapisuje .joblib."""
     if dane is None:
         try:
             surowe = wczytaj_oferty_z_bazy(database_url=database_url)
@@ -95,24 +176,49 @@ def trenuj_i_zapisz_model(
     #odcinamy anomalie wylacznie na train (granice z train), zeby DBSCAN dalej je widzial w bazie
     x_train_fit, y_train_fit, granice_iqr = odfiltruj_anomalie_regresji(x_train, y_train)
 
-    pipeline = zbuduj_pipeline_regresji()
-    pipeline.fit(x_train_fit, y_train_fit)
+    best_depth, tree_cv_wyniki = dobierz_max_depth_drzewa(x_train_fit, y_train_fit)
 
-    y_pred_all = pipeline.predict(x_test)
-    mae_z_anomaliami = float(mean_absolute_error(y_test, y_pred_all))
-    if granice_iqr is not None:
-        dolna, gorna = granice_iqr
-        cena_m2_test = y_test / x_test["metraz"]
-        maska_test = (cena_m2_test >= dolna) & (cena_m2_test <= gorna)
-        if int(maska_test.sum()) > 0:
-            mae = float(mean_absolute_error(y_test.loc[maska_test], y_pred_all[maska_test.to_numpy()]))
-        else:
-            mae = mae_z_anomaliami
-    else:
-        mae = mae_z_anomaliami
+    estymatory = {
+        "LinearRegression": (LinearRegression(), {}),
+        "DecisionTreeRegressor": (
+            DecisionTreeRegressor(max_depth=best_depth, random_state=RANDOM_STATE),
+            {"max_depth": best_depth},
+        ),
+        "RandomForestRegressor": (
+            RandomForestRegressor(n_estimators=100, max_depth=10, random_state=RANDOM_STATE),
+            {"n_estimators": 100, "max_depth": 10},
+        ),
+    }
 
-    wagi_cech = wyciagnij_wagi_cech(pipeline)
-    intercept = float(pipeline.named_steps["model"].intercept_)
+    modele: dict[str, dict[str, Any]] = {}
+    raport_modeli: dict[str, dict[str, Any]] = {}
+
+    #trenujemy wszystkie 3 modele na tych samych danych, zeby admin mogl je porownywac
+    for nazwa, (estimator, parametry) in estymatory.items():
+        pipeline = zbuduj_pipeline_regresji(estimator)
+        pipeline.fit(x_train_fit, y_train_fit)
+        y_pred_all = pipeline.predict(x_test)
+        metryki = _policz_metryki_testowe(y_test, y_pred_all, x_test, granice_iqr)
+
+        modele[nazwa] = {
+            "pipeline": pipeline,
+            **metryki,
+            "parametry": parametry,
+        }
+        raport_modeli[nazwa] = {
+            **metryki,
+            "parametry": parametry,
+        }
+
+    #zwyciezca wybierany automatycznie po najnizszym RMSE, a przy remisie po MAE
+    best_model = min(
+        NAZWY_MODELI,
+        key=lambda nazwa: (modele[nazwa]["rmse"], modele[nazwa]["mae"]),
+    )
+
+    linear_pipeline = modele["LinearRegression"]["pipeline"]
+    wagi_cech = wyciagnij_wagi_cech(linear_pipeline)
+    intercept = float(linear_pipeline.named_steps["model"].intercept_)
 
     osiedla_mapa = pobierz_mape_osiedli(database_url=database_url)
     if not osiedla_mapa and "osiedle_id" in df_clean.columns:
@@ -120,10 +226,17 @@ def trenuj_i_zapisz_model(
             osiedla_mapa[str(int(row["osiedle_id"]))] = str(row["osiedle"])
 
     artefakt = {
-        "pipeline": pipeline,
-        "model_name": "LinearRegression",
-        "mae": round(mae, 2),
-        "mae_z_anomaliami": round(mae_z_anomaliami, 2),
+        "pipeline": modele[best_model]["pipeline"],
+        "model_name": best_model,
+        "best_model": best_model,
+        "mae": modele[best_model]["mae"],
+        "rmse": modele[best_model]["rmse"],
+        "mae_z_anomaliami": modele[best_model]["mae_z_anomaliami"],
+        "rmse_z_anomaliami": modele[best_model]["rmse_z_anomaliami"],
+        "modele": modele,
+        "raport_modeli": raport_modeli,
+        "best_tree_max_depth": best_depth,
+        "tree_cv_wyniki": tree_cv_wyniki,
         "odfiltrowane_anomalie_train": int(len(x_train) - len(x_train_fit)),
         "intercept": round(intercept, 2),
         "wagi_cech": wagi_cech,
@@ -258,29 +371,70 @@ def wycen_mieszkanie(
     artefakt: dict[str, Any] | None = None,
     model_path: Path | str = DEFAULT_MODEL_PATH,
 ) -> dict[str, Any]:
-    """Wylicza sugerowana cene mieszkania bez zapisu do bazy danych."""
+    """Wylicza sugerowana cene ze zwyciezcy (lub wybranego modelu) oraz porownanie 3 modeli."""
     model_data = artefakt if artefakt is not None else zaladuj_lub_trenuj_model(model_path=model_path)
     dane_wejsciowe = waliduj_dane_wyceny(payload, osiedla_mapa=model_data.get("osiedla_mapa"))
 
+    dostepne_modele = model_data.get("modele")
+    if not dostepne_modele:
+        domyslny = model_data["model_name"]
+        dostepne_modele = {
+            domyslny: {
+                "pipeline": model_data["pipeline"],
+                "mae": model_data["mae"],
+                "rmse": model_data.get("rmse", model_data["mae"]),
+            }
+        }
+
+    best_model_name = model_data.get("best_model") or model_data["model_name"]
+    raw_model = _pobierz_wartosc_pola(payload, "model")
+    if raw_model is not None and raw_model != "":
+        if not isinstance(raw_model, str) or raw_model.strip() not in dostepne_modele:
+            dozwolone = ", ".join(dostepne_modele.keys())
+            raise BladWalidacjiDanych({
+                "model": f"Nieznany model '{raw_model}'. Dostepne: {dozwolone}."
+            })
+        wybrany_model_name = raw_model.strip()
+    else:
+        wybrany_model_name = best_model_name
+
     df_input = pd.DataFrame([dane_wejsciowe])[CECHY_REGRESJI_NUM + CECHY_REGRESJI_KAT]
-    pipeline: Pipeline = model_data["pipeline"]
-    predykcja = max(0.0, float(pipeline.predict(df_input)[0]))
-    cena_m2 = predykcja / dane_wejsciowe["metraz"]
+
+    porownanie_modeli: dict[str, dict[str, Any]] = {}
+    for nazwa, info in dostepne_modele.items():
+        pred_modelu = max(0.0, float(info["pipeline"].predict(df_input)[0]))
+        porownanie_modeli[nazwa] = {
+            "sugerowana_cena": round(pred_modelu, 2),
+            "cena_m2": round(pred_modelu / dane_wejsciowe["metraz"], 2),
+            "mae": info["mae"],
+            "rmse": info.get("rmse", info["mae"]),
+        }
+
+    wybrany = porownanie_modeli[wybrany_model_name]
 
     return {
-        "sugerowana_cena": round(predykcja, 2),
-        "cena_m2": round(cena_m2, 2),
-        "mae": model_data["mae"],
-        "model": model_data["model_name"],
+        "sugerowana_cena": wybrany["sugerowana_cena"],
+        "cena_m2": wybrany["cena_m2"],
+        "mae": wybrany["mae"],
+        "rmse": wybrany["rmse"],
+        "model": wybrany_model_name,
+        "best_model": best_model_name,
         "wagi_cech": model_data["wagi_cech"],
         "dane_wejsciowe": dane_wejsciowe,
+        "porownanie_modeli": porownanie_modeli,
     }
 
 
 if __name__ == "__main__":
     wynik = trenuj_i_zapisz_model()
     print(
-        f"Model: {wynik['model_name']} | Zrodlo: {wynik['zrodlo_danych']} | "
-        f"Train/Test: {wynik['train_size']}/{wynik['test_size']} | "
-        f"MAE: {wynik['mae']} PLN | Zapisano: {DEFAULT_MODEL_PATH}"
+        f"Zrodlo: {wynik['zrodlo_danych']} | Train/Test: {wynik['train_size']}/{wynik['test_size']} | "
+        f"Best tree max_depth: {wynik['best_tree_max_depth']}"
     )
+    for nazwa, metryki in wynik["raport_modeli"].items():
+        znacznik = " <-- BEST" if nazwa == wynik["best_model"] else ""
+        print(
+            f"  {nazwa:22s} | MAE: {metryki['mae']:9.2f} PLN | "
+            f"RMSE: {metryki['rmse']:9.2f} PLN | params={metryki['parametry']}{znacznik}"
+        )
+    print(f"Zapisano do: {DEFAULT_MODEL_PATH}")

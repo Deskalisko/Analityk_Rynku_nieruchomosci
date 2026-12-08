@@ -152,16 +152,27 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    ```powershell
    docker exec analityk_python python preprocessing.py
    ```
-7. **Przetestuj mikroserwis AI we Flasku (`#20`, `#23`, `#24`):**
-   - **Jak działa model (2 etapy):** `POST /api/ai/train-regression` uczy regresję na aktualnych ofertach z PostgreSQL i zapisuje gotowy model do pliku `python/models/regresja_linear.joblib` (odpala się rzadko, np. po zmianie danych). Z kolei `POST /api/ai/predict-price` nie trenuje już niczego od zera — tylko wczytuje gotowy plik `.joblib` i wylicza cenę.
+7. **Przetestuj mikroserwis AI we Flasku (`#20`, `#23`, `#24`, `#80`, `#81`):**
+   - **Jak działa model (2 etapy):** `POST /api/ai/train-regression` (lub `docker exec analityk_python python regresja.py`) uczy jednocześnie **3 modele regresji** (`LinearRegression`, `DecisionTreeRegressor` z doborem `max_depth` przez CV na `train` oraz `RandomForestRegressor`), liczy `MAE` i `RMSE`, automatycznie wybiera zwycięzcę (`best_model`) i zapisuje całość do `python/models/regresja_models.joblib`. Z kolei `POST /api/ai/predict-price` wczytuje gotowy plik `.joblib` i zwraca wycenę ze zwycięzcy + porównanie cen wszystkich 3 modeli (`porownanie_modeli`).
+   - **Czym jest plik `python/models/regresja_models.joblib`:**
+     - *Skąd się bierze:* powstaje podczas treningu (`POST /api/ai/train-regression` lub `python regresja.py`) przez zapis `joblib.dump()` z biblioteki `joblib` (standard w `scikit-learn` do zapisywania gotowych modeli). Jeśli pliku jeszcze nie ma na dysku, funkcja `zaladuj_lub_trenuj_model()` sama go wygeneruje przy pierwszym zapytaniu o wycenę.
+     - *Co jest w środku:* wszystkie 3 wytrenowane pipeline'y (`LinearRegression`, `DecisionTreeRegressor`, `RandomForestRegressor`) razem z dopasowanymi `OneHotEncoder` i `SimpleImputer`, wyliczone metryki `MAE`/`RMSE`, nazwa `best_model`, wagi cech i mapa osiedli.
+     - *Po co i jak go odczytujemy:* przy każdej wycenie (`POST /api/ai/predict-price`) Flask nie musi za każdym razem pobierać ofert z PostgreSQL ani liczyć treningu z walidacją krzyżową. Wczytuje gotowy plik przez `joblib.load()` i zwraca wynik w ułamku sekundy. Plik nadpisuje się dopiero po ponownym uruchomieniu treningu, gdy zmienią się oferty w bazie.
+   - **Jak wybieramy najlepszy model (`MAE`, `RMSE`) i dlaczego wygrywa `LinearRegression`:**
+     - *Podział na zbiór treningowy i testowy:* `150` ofert dzielimy na `120` treningowych (po odcięciu `8` skrajnych anomalii cenowych metodą IQR zostaje `112` do nauki) oraz `30` testowych. Każdy z 3 algorytmów wylicza potem ceny tych `30` mieszkań ze zbioru testowego i porównujemy je z prawdziwymi cenami.
+     - *Jak liczymy błąd (przykład dla 3 mieszkań):* załóżmy, że model pomylił się kolejno o `10 tys.`, `20 tys.` i `90 tys. PLN`. **`MAE`** to zwykła średnia z pomyłek: `(10 + 20 + 90) / 3 = 40 tys. PLN` (tyle myli się przeciętnie na jednym mieszkaniu). **`RMSE`** najpierw podnosi każdą pomyłkę do kwadratu, liczy średnią i wyciąga pierwiastek (daje ok. `54 tys. PLN`), przez co dużo mocniej karze za jedną dużą wpadkę (`90 tys.`) i zawsze jest większe lub równe `MAE`. System wybiera jako `best_model` ten model, który ma najniższe `RMSE` (przy remisie decyduje `MAE`).
+     - *Dlaczego u nas wygrywa `LinearRegression` (`MAE ok. 38 tys.`, `RMSE ok. 52 tys.`), a nie `DecisionTreeRegressor` (`MAE ok. 68 tys.`, `RMSE ok. 86 tys.`) czy `RandomForestRegressor` (`MAE ok. 57 tys.`, `RMSE ok. 74 tys.`):* na naszych danych cena rośnie przede wszystkim liniowo wraz z metrażem (każdy dodatkowy `m2` dodaje ok. `8 965 PLN`) plus konkretna korekta za dzielnicę (np. Śródmieście `+77 tys. PLN`, Baranówka `-65 tys. PLN`). `LinearRegression` od razu wyłapuje taki wzór i płynnie wycenia także rzadkie metraże. `DecisionTreeRegressor` działa jak seria pytań „tak/nie” i wrzuca oferty do przedziałów (np. *metraż > 55 m2?* daje średnią z mieszkań w tej grupie). Przy `112` ofertach na `12` osiedli w pojedynczym przedziale zostaje zaledwie kilka lokali, więc `DecisionTreeRegressor` łatwo dopasowuje się do pojedynczych przykładów zamiast ogólnej zależności. `RandomForestRegressor` uśrednia `100` takich drzew decyzyjnych, więc myli się mniej niż pojedynczy `DecisionTreeRegressor` (`RMSE 74 tys.` vs `86 tys.`), ale przy tak małej próbce i liniowej zależności nadal ustępuje `LinearRegression`. Gdy baza urośnie lub pojawią się zależności nieliniowe, `RandomForestRegressor` może wygrać i po przetrenowaniu z panelu admina system sam przełączy wtedy `best_model`.
    - **Przeglądarka:** wejdź na `http://localhost:5000/` (lista aktywnych endpointów AI).
    - **PowerShell — status i połączenie z PostgreSQL** (powinno zwrócić `status: healthy` i `database: connected`):
    ```powershell
    Invoke-RestMethod http://localhost:5000/health?check_db=1
    ```
-   - **PowerShell — trening modelu regresji na aktualnych ofertach z PostgreSQL** (powinno zwrócić `zrodlo_danych: postgresql`, `odfiltrowane_anomalie_train: 8`, `train_size: 112`, `mae` ok. `38 044` PLN i dodatnią wagę `num__metraz`):
+   - **PowerShell — trening 3 modeli regresji na aktualnych ofertach z PostgreSQL** (zwraca `best_model`, `mae`, `rmse`, `modele` z porównaniem wszystkich 3 algorytmów oraz wagi cech):
    ```powershell
-   Invoke-RestMethod -Uri http://localhost:5000/api/ai/train-regression -Method Post -ContentType "application/json" -Body "{}"
+   Invoke-RestMethod -Uri http://localhost:5000/api/ai/train-regression -Method Post -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 5
+   ```
+   ```powershell
+   docker exec analityk_python python regresja.py
    ```
    - **PowerShell — wycena pojedynczego mieszkania (`200 OK`):**
      - Zamiast PowerShella możesz też użyć **Postmana / Thunder Clienta w VS Code** (wysyłając zwykły JSON na `POST http://localhost:5000/api/ai/predict-price`). W samym JSON-ie zmieniasz następujące pola:
@@ -173,13 +184,14 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    ```powershell
    docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT id, nazwa, srednia_cena_m2 FROM osiedla ORDER BY id;"
    ```
-     - Przykład 1 — pełna oferta (`Baranówka`, `55 m2`, `3 pokoje`, `czynsz 500` — powinno wycenić na ok. `463 tys. PLN`):
+     - opcjonalnie możesz też podać `model` (`LinearRegression`, `DecisionTreeRegressor` lub `RandomForestRegressor`), żeby wymusić wycenę konkretnym algorytmem; bez tego zwraca zwycięzcę + `porownanie_modeli` dla wszystkich 3.
+     - Przykład 1 — pełna oferta (`Baranówka`, `55 m2`, `3 pokoje`, `czynsz 500` — powinno wycenić na ok. `463 tys. PLN` oraz zwrócić `porownanie_modeli`):
    ```powershell
-   Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-price -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":55,"liczba_pokoi":3,"czynsz":500,"osiedle":"Baranówka"}'))
+   Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-price -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":55,"liczba_pokoi":3,"czynsz":500,"osiedle":"Baranówka"}')) | ConvertTo-Json -Depth 5
    ```
      - Przykład 2 — kalkulator gościa bez czynszu (`Śródmieście`, `50 m2`, `2 pokoje` — imputer uzupełnia medianę czynszu, wynik ok. `572 tys. PLN`; zamiast `"osiedle":"Śródmieście"` można podać `"osiedle_id":1`):
    ```powershell
-   Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-price -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":50,"liczba_pokoi":2,"osiedle":"Śródmieście"}'))
+   Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-price -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":50,"liczba_pokoi":2,"osiedle":"Śródmieście"}')) | ConvertTo-Json -Depth 5
    ```
    - **PowerShell — test walidacji błędnych danych (`HTTP 422`):** powinno zwrócić odpowiedź JSON z listą błędów w `details` dla ujemnego metrażu, ułamkowej liczby pokoi i braku osiedla:
    ```powershell

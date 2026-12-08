@@ -132,6 +132,12 @@ class FlaskApiTest(unittest.TestCase):
         self.assertEqual(body["status"], "trained")
         self.assertEqual(body["zrodlo_danych"], "payload")
         self.assertEqual(body["liczba_ofert"], 10)
+        self.assertIn(body["best_model"], ("LinearRegression", "DecisionTreeRegressor", "RandomForestRegressor"))
+        self.assertGreaterEqual(body["rmse"], 0.0)
+        self.assertEqual(
+            set(body["modele"].keys()),
+            {"LinearRegression", "DecisionTreeRegressor", "RandomForestRegressor"},
+        )
         self.assertTrue(Path(app.config["MODEL_PATH"]).exists())
 
         ogloszenia_eloquent = [
@@ -274,6 +280,12 @@ class FlaskApiTest(unittest.TestCase):
         self.assertEqual(body["status"], "trained")
         self.assertEqual(body["zrodlo_danych"], "payload")
         self.assertEqual(body["liczba_ofert"], 8)
+        self.assertIn(body["best_model"], ("LinearRegression", "DecisionTreeRegressor", "RandomForestRegressor"))
+        self.assertGreaterEqual(body["rmse"], 0.0)
+        self.assertEqual(
+            set(body["modele"].keys()),
+            {"LinearRegression", "DecisionTreeRegressor", "RandomForestRegressor"},
+        )
 
 
 if __name__ == "__main__":
