@@ -5,13 +5,21 @@ import sys
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import BadRequest, InternalServerError, MethodNotAllowed, NotFound, RequestEntityTooLarge
 
+from klastrowanie_dbscan import (
+    DEFAULT_DBSCAN_MODEL_PATH,
+    DEFAULT_EPS,
+    DEFAULT_MIN_SAMPLES,
+    trenuj_i_zapisz_dbscan,
+)
 from klastrowanie_fcm import DEFAULT_FCM_MODEL_PATH, przypisz_klaster_fcm, trenuj_i_zapisz_fcm
 from regresja import DEFAULT_MODEL_PATH, trenuj_i_zapisz_model, wycen_mieszkanie
 from walidacja import (
     BladBazyDanych,
     BladWalidacjiDanych,
     BladZadaniaJSON,
+    parsuj_liczbe,
     pobierz_json_payload,
+    pobierz_wartosc_pola,
     sprawdz_polaczenie_z_baza,
     zaladuj_oferty_do_trenowania,
 )
@@ -22,6 +30,7 @@ app.json.sort_keys = False
 app.json.mimetype = "application/json; charset=utf-8"
 app.config.setdefault("MODEL_PATH", DEFAULT_MODEL_PATH)
 app.config.setdefault("FCM_MODEL_PATH", DEFAULT_FCM_MODEL_PATH)
+app.config.setdefault("DBSCAN_MODEL_PATH", DEFAULT_DBSCAN_MODEL_PATH)
 app.config.setdefault("MAX_CONTENT_LENGTH", 10 * 1024 * 1024)
 
 
@@ -91,6 +100,7 @@ def index():
             "POST /api/ai/train-regression",
             "POST /api/ai/train-fcm",
             "POST /api/ai/predict-fcm",
+            "POST /api/ai/train-dbscan",
         ],
     }), 200
 
@@ -174,6 +184,59 @@ def predict_fcm():
     payload = pobierz_json_payload(wymagany=True)
     wynik = przypisz_klaster_fcm(payload, model_path=app.config["FCM_MODEL_PATH"])
     return jsonify(wynik), 200
+
+
+@app.route("/api/ai/train-dbscan", methods=["POST"])
+def train_dbscan():
+    """Trenuje model DBSCAN na ofertach z PostgreSQL lub z payloadu JSON i wykrywa anomalie (-1)."""
+    payload = pobierz_json_payload(wymagany=False)
+    bledy: dict[str, str] = {}
+
+    raw_eps = pobierz_wartosc_pola(payload, "eps")
+    eps = DEFAULT_EPS
+    if raw_eps is not None and raw_eps != "":
+        parsowane_eps = parsuj_liczbe(raw_eps, "eps", bledy, min_val=0.0, ostro_wieksza=True)
+        if parsowane_eps is not None:
+            eps = float(parsowane_eps)
+
+    raw_min_samples = pobierz_wartosc_pola(payload, "min_samples")
+    min_samples = DEFAULT_MIN_SAMPLES
+    if raw_min_samples is not None and raw_min_samples != "":
+        parsowane_ms = parsuj_liczbe(raw_min_samples, "min_samples", bledy, min_val=2.0, ostro_wieksza=False)
+        if parsowane_ms is not None:
+            if not parsowane_ms.is_integer():
+                bledy["min_samples"] = "Pole 'min_samples' musi byc liczba calkowita."
+            else:
+                min_samples = int(parsowane_ms)
+
+    if bledy:
+        raise BladWalidacjiDanych(bledy)
+
+    oferty, zrodlo = zaladuj_oferty_do_trenowania(
+        payload=payload,
+        min_rekordow=max(min_samples + 1, 5),
+    )
+    artefakt = trenuj_i_zapisz_dbscan(
+        dane=oferty,
+        eps=eps,
+        min_samples=min_samples,
+        model_path=app.config["DBSCAN_MODEL_PATH"],
+        zrodlo_danych=zrodlo,
+    )
+    return jsonify({
+        "status": "trained",
+        "algorithm": artefakt["algorithm"],
+        "eps": artefakt["eps"],
+        "min_samples": artefakt["min_samples"],
+        "liczba_ofert": artefakt["liczba_ofert"],
+        "liczba_klastrow": artefakt["liczba_klastrow"],
+        "liczba_anomalii": artefakt["liczba_anomalii"],
+        "odsetek_anomalii_proc": artefakt["odsetek_anomalii_proc"],
+        "zrodlo_danych": artefakt["zrodlo_danych"],
+        "k_distance_kwantyle": artefakt["k_distance_kwantyle"],
+        "klastry": artefakt["klastry"],
+        "anomalie": artefakt["anomalie"],
+    }), 200
 
 
 if __name__ == "__main__":

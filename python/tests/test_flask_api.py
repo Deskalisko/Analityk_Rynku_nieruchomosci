@@ -31,6 +31,7 @@ class FlaskApiTest(unittest.TestCase):
         self.client = app.test_client()
         self.oryginalny_model_path = app.config.get("MODEL_PATH")
         self.oryginalny_fcm_model_path = app.config.get("FCM_MODEL_PATH")
+        self.oryginalny_dbscan_model_path = app.config.get("DBSCAN_MODEL_PATH")
         self.tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmpdir.cleanup)
         self.addCleanup(self._przywroc_model_path)
@@ -38,10 +39,12 @@ class FlaskApiTest(unittest.TestCase):
     def _przywroc_model_path(self):
         app.config["MODEL_PATH"] = self.oryginalny_model_path
         app.config["FCM_MODEL_PATH"] = self.oryginalny_fcm_model_path
+        app.config["DBSCAN_MODEL_PATH"] = self.oryginalny_dbscan_model_path
 
     def _ustaw_tymczasowy_model(self):
         app.config["MODEL_PATH"] = Path(self.tmpdir.name) / "regresja_test.joblib"
         app.config["FCM_MODEL_PATH"] = Path(self.tmpdir.name) / "fcm_test.joblib"
+        app.config["DBSCAN_MODEL_PATH"] = Path(self.tmpdir.name) / "dbscan_test.joblib"
 
     def test_index_i_health(self):
         resp_index = self.client.get("/")
@@ -52,6 +55,7 @@ class FlaskApiTest(unittest.TestCase):
         self.assertIn("POST /api/ai/train-regression", data_index["endpoints"])
         self.assertIn("POST /api/ai/train-fcm", data_index["endpoints"])
         self.assertIn("POST /api/ai/predict-fcm", data_index["endpoints"])
+        self.assertIn("POST /api/ai/train-dbscan", data_index["endpoints"])
 
         resp_health = self.client.get("/health")
         self.assertEqual(resp_health.status_code, 200)
@@ -181,6 +185,59 @@ class FlaskApiTest(unittest.TestCase):
         resp_422 = self.client.post("/api/ai/predict-fcm", json={"metraz": -5, "cena": 0})
         self.assertEqual(resp_422.status_code, 422)
         self.assertIn("details", resp_422.get_json())
+
+    def test_train_dbscan_kody_200_400_422(self):
+        self._ustaw_tymczasowy_model()
+        oferty = []
+        for i in range(12):
+            oferty.append({
+                "id": i + 1,
+                "metraz": 48.0 + (i % 3) * 2.0,
+                "cena": 460000 + (i % 3) * 15000,
+                "liczba_pokoi": 2,
+                "czynsz": 460.0 + (i % 3) * 15.0,
+                "osiedle": "Baranówka",
+            })
+        oferty.append({
+            "id": 99,
+            "metraz": 50.0,
+            "cena": 1950000.0,
+            "liczba_pokoi": 2,
+            "czynsz": 950.0,
+            "osiedle": "Baranówka",
+        })
+
+        resp_ok = self.client.post(
+            "/api/ai/train-dbscan",
+            json={"oferty": oferty, "eps": 0.9, "min_samples": 4},
+        )
+        self.assertEqual(resp_ok.status_code, 200)
+        body = resp_ok.get_json()
+        self.assertEqual(body["status"], "trained")
+        self.assertEqual(body["algorithm"], "DBSCAN")
+        self.assertEqual(body["eps"], 0.9)
+        self.assertEqual(body["min_samples"], 4)
+        self.assertEqual(body["zrodlo_danych"], "payload")
+        self.assertGreaterEqual(body["liczba_anomalii"], 1)
+        self.assertTrue(Path(app.config["DBSCAN_MODEL_PATH"]).exists())
+
+        with patch("walidacja.wczytaj_oferty_z_bazy", return_value=oferty) as mock_db:
+            resp_db = self.client.post("/api/ai/train-dbscan", json={})
+            self.assertEqual(resp_db.status_code, 200)
+            self.assertEqual(resp_db.get_json()["zrodlo_danych"], "postgresql")
+            mock_db.assert_called_once()
+
+        resp_400 = self.client.post("/api/ai/train-dbscan", data="{bad", content_type="application/json")
+        self.assertEqual(resp_400.status_code, 400)
+
+        for zly_payload in (
+            {"eps": -0.5},
+            {"min_samples": 1},
+            {"min_samples": 3.5},
+        ):
+            resp_422 = self.client.post("/api/ai/train-dbscan", json=zly_payload)
+            self.assertEqual(resp_422.status_code, 422)
+            self.assertIn("details", resp_422.get_json())
         self.assertTrue(Path(app.config["MODEL_PATH"]).exists())
 
         ogloszenia_eloquent = [
@@ -367,6 +424,59 @@ class FlaskApiTest(unittest.TestCase):
         resp_422 = self.client.post("/api/ai/predict-fcm", json={"metraz": -5, "cena": 0})
         self.assertEqual(resp_422.status_code, 422)
         self.assertIn("details", resp_422.get_json())
+
+    def test_train_dbscan_kody_200_400_422(self):
+        self._ustaw_tymczasowy_model()
+        oferty = []
+        for i in range(12):
+            oferty.append({
+                "id": i + 1,
+                "metraz": 48.0 + (i % 3) * 2.0,
+                "cena": 460000 + (i % 3) * 15000,
+                "liczba_pokoi": 2,
+                "czynsz": 460.0 + (i % 3) * 15.0,
+                "osiedle": "Baranówka",
+            })
+        oferty.append({
+            "id": 99,
+            "metraz": 50.0,
+            "cena": 1950000.0,
+            "liczba_pokoi": 2,
+            "czynsz": 950.0,
+            "osiedle": "Baranówka",
+        })
+
+        resp_ok = self.client.post(
+            "/api/ai/train-dbscan",
+            json={"oferty": oferty, "eps": 0.9, "min_samples": 4},
+        )
+        self.assertEqual(resp_ok.status_code, 200)
+        body = resp_ok.get_json()
+        self.assertEqual(body["status"], "trained")
+        self.assertEqual(body["algorithm"], "DBSCAN")
+        self.assertEqual(body["eps"], 0.9)
+        self.assertEqual(body["min_samples"], 4)
+        self.assertEqual(body["zrodlo_danych"], "payload")
+        self.assertGreaterEqual(body["liczba_anomalii"], 1)
+        self.assertTrue(Path(app.config["DBSCAN_MODEL_PATH"]).exists())
+
+        with patch("walidacja.wczytaj_oferty_z_bazy", return_value=oferty) as mock_db:
+            resp_db = self.client.post("/api/ai/train-dbscan", json={})
+            self.assertEqual(resp_db.status_code, 200)
+            self.assertEqual(resp_db.get_json()["zrodlo_danych"], "postgresql")
+            mock_db.assert_called_once()
+
+        resp_400 = self.client.post("/api/ai/train-dbscan", data="{bad", content_type="application/json")
+        self.assertEqual(resp_400.status_code, 400)
+
+        for zly_payload in (
+            {"eps": -0.5},
+            {"min_samples": 1},
+            {"min_samples": 3.5},
+        ):
+            resp_422 = self.client.post("/api/ai/train-dbscan", json=zly_payload)
+            self.assertEqual(resp_422.status_code, 422)
+            self.assertIn("details", resp_422.get_json())
 
 
 if __name__ == "__main__":

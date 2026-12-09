@@ -206,7 +206,7 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    ```powershell
    curl.exe -i -X POST http://localhost:5000/api/ai/predict-price -H "Content-Type: application/json" -d '{\"metraz\":-10,\"liczba_pokoi\":2.5}'
    ```
-   - **PowerShell — pełny pakiet testów automatycznych Pythona** (`26` testów: preprocessing, regresja, Fuzzy C-Means i obsługa kodów `200/400/404/405/413/422/503`):
+   - **PowerShell — pełny pakiet testów automatycznych Pythona** (`31` testów: preprocessing, regresja, Fuzzy C-Means, DBSCAN i obsługa kodów `200/400/404/405/413/422/503`):
    ```powershell
    docker exec analityk_python python -m unittest discover -s tests -v
    ```
@@ -258,6 +258,16 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    - **PowerShell — test walidacji błędnych danych (`HTTP 422`):**
    ```powershell
    curl.exe -i -X POST http://localhost:5000/api/ai/predict-fcm -H "Content-Type: application/json" -d '{\"metraz\":-5,\"cena\":0}'
+   ```
+9. **Przetestuj klasteryzację gęstościową DBSCAN i wykrywanie anomalii (`#82`):**
+   - **Dobór parametrów (`eps=0.80`, `min_samples=5`):** na 5 standaryzowanych cechach (`metraz`, `cena`, `liczba_pokoi`, `czynsz`, `cena_m2`) wyodrębnia `4` gęste klastry rynkowe (`21` kawalerek, `75` lokali 2-pok., `83` lokali 3-pok., `27` lokali 4-pok.) i oznacza dokładnie **`14/14` wstrzykniętych anomalii cenowych etykietą `-1`** (`0` fałszywych alarmów wśród ofert standardowych). Wynik zapisuje się w `python/models/dbscan_model.joblib`.
+   - **Trening w terminalu (wypisuje klastry, top anomalii `-1` oraz tabelę siatki `eps`/`min_samples`):**
+   ```powershell
+   docker exec analityk_python python klastrowanie_dbscan.py
+   ```
+   - **PowerShell — trening DBSCAN z PostgreSQL przez Flask (`POST /api/ai/train-dbscan`):**
+   ```powershell
+   Invoke-RestMethod -Uri http://localhost:5000/api/ai/train-dbscan -Method Post -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 5
    ```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)
