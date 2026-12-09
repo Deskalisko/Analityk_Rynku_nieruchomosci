@@ -9,6 +9,7 @@ from klastrowanie_dbscan import (
     DEFAULT_DBSCAN_MODEL_PATH,
     DEFAULT_EPS,
     DEFAULT_MIN_SAMPLES,
+    klasyfikuj_oferte_dbscan,
     trenuj_i_zapisz_dbscan,
 )
 from klastrowanie_fcm import DEFAULT_FCM_MODEL_PATH, przypisz_klaster_fcm, trenuj_i_zapisz_fcm
@@ -101,6 +102,7 @@ def index():
             "POST /api/ai/train-fcm",
             "POST /api/ai/predict-fcm",
             "POST /api/ai/train-dbscan",
+            "POST /api/ai/assign-cluster",
         ],
     }), 200
 
@@ -234,8 +236,46 @@ def train_dbscan():
         "odsetek_anomalii_proc": artefakt["odsetek_anomalii_proc"],
         "zrodlo_danych": artefakt["zrodlo_danych"],
         "k_distance_kwantyle": artefakt["k_distance_kwantyle"],
+        "silhouette_score": artefakt["silhouette_score"],
+        "liczba_punktow_do_silhouette": artefakt["liczba_punktow_do_silhouette"],
         "klastry": artefakt["klastry"],
         "anomalie": artefakt["anomalie"],
+    }), 200
+
+
+@app.route("/api/ai/assign-cluster", methods=["POST"])
+def assign_cluster():
+    """Klasyfikuje pojedyncza oferte do segmentu FCM oraz sprawdza anomalie w DBSCAN."""
+    payload = pobierz_json_payload(wymagany=True)
+    wynik_fcm = przypisz_klaster_fcm(payload, model_path=app.config["FCM_MODEL_PATH"])
+    wynik_dbscan = klasyfikuj_oferte_dbscan(payload, model_path=app.config["DBSCAN_MODEL_PATH"])
+
+    czy_anomalia = bool(wynik_dbscan["czy_anomalia"])
+    return jsonify({
+        "klastr_id": -1 if czy_anomalia else wynik_fcm["klastr_id"],
+        "nazwa_klastra": "Anomalia rynkowa" if czy_anomalia else wynik_fcm["nazwa_klastra"],
+        "czy_anomalia": czy_anomalia,
+        "czy_graniczna": wynik_fcm["czy_graniczna"],
+        "pewnosc_fcm": wynik_fcm["pewnosc"],
+        "przynaleznosci": wynik_fcm["przynaleznosci"],
+        "przynaleznosci_proc": wynik_fcm["przynaleznosci_proc"],
+        "cena_m2": wynik_fcm["cena_m2"],
+        "fcm": {
+            "klastr_id": wynik_fcm["klastr_id"],
+            "nazwa_klastra": wynik_fcm["nazwa_klastra"],
+            "przynaleznosci": wynik_fcm["przynaleznosci"],
+            "przynaleznosci_proc": wynik_fcm["przynaleznosci_proc"],
+            "pewnosc": wynik_fcm["pewnosc"],
+            "czy_graniczna": wynik_fcm["czy_graniczna"],
+        },
+        "dbscan": {
+            "klastr_id": wynik_dbscan["klastr_id"],
+            "czy_anomalia": czy_anomalia,
+            "odleglosc_do_rdzenia": wynik_dbscan["odleglosc_do_rdzenia"],
+            "eps": wynik_dbscan["eps"],
+            "silhouette_score": wynik_dbscan["silhouette_score"],
+        },
+        "dane_wejsciowe": wynik_fcm["dane_wejsciowe"],
     }), 200
 
 

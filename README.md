@@ -206,7 +206,7 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    ```powershell
    curl.exe -i -X POST http://localhost:5000/api/ai/predict-price -H "Content-Type: application/json" -d '{\"metraz\":-10,\"liczba_pokoi\":2.5}'
    ```
-   - **PowerShell — pełny pakiet testów automatycznych Pythona** (`31` testów: preprocessing, regresja, Fuzzy C-Means, DBSCAN i obsługa kodów `200/400/404/405/413/422/503`):
+   - **PowerShell — pełny pakiet testów automatycznych Pythona** (`34` testów: preprocessing, regresja, Fuzzy C-Means, DBSCAN, `assign-cluster` i obsługa kodów `200/400/404/405/413/422/503`):
    ```powershell
    docker exec analityk_python python -m unittest discover -s tests -v
    ```
@@ -268,6 +268,21 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    - **PowerShell — trening DBSCAN z PostgreSQL przez Flask (`POST /api/ai/train-dbscan`):**
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/train-dbscan -Method Post -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 5
+   ```
+10. **Przetestuj Silhouette Score DBSCAN (bez szumu `-1`) i przypisanie klastra dla nowej oferty (`#83`):**
+   - **Silhouette Score (bez `-1`):** po odfiltrowaniu 14 anomalii (`-1`) wskaźnik spójności dla `206` ofert w `4` klastrach DBSCAN (`eps=0.80`, `min_samples=5`) wynosi **`0.3974`** (zwracany w `POST /api/ai/train-dbscan` i zapisany w `dbscan_model.joblib`).
+   - **Endpoint `POST /api/ai/assign-cluster`:** klasyfikuje pojedynczą ofertę jednocześnie w **FCM** i **DBSCAN** — dla typowego mieszkania zwraca segment FCM (`klastr_id = 0/1/2` + wektor przynależności), a jeśli oferta odbiega od punktów rdzeniowych DBSCAN na odległość `> eps`, oznacza ją jako **`klastr_id = -1`** (`"Anomalia rynkowa"`, `czy_anomalia: true`).
+   - **PowerShell — oferta standardowa (`200 OK`, `czy_anomalia: false`):**
+   ```powershell
+   Invoke-RestMethod -Uri http://localhost:5000/api/ai/assign-cluster -Method Post -ContentType "application/json" -Body '{"metraz":55,"cena":540000,"liczba_pokoi":3,"czynsz":520}' | ConvertTo-Json -Depth 4
+   ```
+   - **PowerShell — oferta będąca anomalią cenową (`200 OK`, `klastr_id: -1`, `czy_anomalia: true`):**
+   ```powershell
+   Invoke-RestMethod -Uri http://localhost:5000/api/ai/assign-cluster -Method Post -ContentType "application/json" -Body '{"metraz":55,"cena":1950000,"liczba_pokoi":2,"czynsz":950}' | ConvertTo-Json -Depth 4
+   ```
+   - **PowerShell — test walidacji błędnych danych (`HTTP 422`):**
+   ```powershell
+   curl.exe -i -X POST http://localhost:5000/api/ai/assign-cluster -H "Content-Type: application/json" -d '{\"metraz\":-5,\"cena\":0,\"liczba_pokoi\":2.5}'
    ```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)

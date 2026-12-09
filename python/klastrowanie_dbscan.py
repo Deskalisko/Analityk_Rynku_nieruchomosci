@@ -6,6 +6,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.cluster import DBSCAN
+from sklearn.metrics import silhouette_score
 from sklearn.neighbors import NearestNeighbors
 
 from preprocessing import (
@@ -14,6 +15,7 @@ from preprocessing import (
     wczytaj_oferty_z_bazy,
     wczytaj_oferty_z_json,
 )
+from walidacja import waliduj_oferte_do_klastrowania
 
 MODELS_DIR = Path(__file__).resolve().parent / "models"
 DEFAULT_DBSCAN_MODEL_PATH = MODELS_DIR / "dbscan_model.joblib"
@@ -49,6 +51,24 @@ def _przenumeruj_klastry_po_cenie(labels: np.ndarray, ceny: np.ndarray) -> np.nd
     for stary, nowy in mapa.items():
         wynik[labels == stary] = nowy
     return wynik
+
+
+def oblicz_silhouette_bez_szumu(
+    x_scaled: np.ndarray,
+    labels: np.ndarray,
+) -> float | None:
+    """Wylicza Silhouette Score dla DBSCAN po odfiltrowaniu punktow szumu (-1)."""
+    maska = labels != -1
+    liczba_punktow = int(maska.sum())
+    if liczba_punktow < 3:
+        return None
+
+    unikalne = {int(x) for x in labels[maska]}
+    if not (1 < len(unikalne) < liczba_punktow):
+        return None
+
+    wynik = float(silhouette_score(x_scaled[maska], labels[maska], metric="euclidean"))
+    return round(wynik, 4)
 
 
 def wyznacz_odleglosci_k_sasiadow(
@@ -114,6 +134,7 @@ def eksperyment_parametrow_dbscan(
                 "liczba_klastrow": len(klastry),
                 "liczba_anomalii": liczba_anomalii,
                 "odsetek_anomalii_proc": round(liczba_anomalii * 100.0 / len(df_clean), 2),
+                "silhouette_score": oblicz_silhouette_bez_szumu(x_scaled, labels),
                 "liczebnosci": liczebnosci,
             })
     return wyniki
@@ -193,6 +214,8 @@ def trenuj_i_zapisz_dbscan(
     )
     liczba_anomalii = len(anomalie)
     k_distance_kwantyle = wyznacz_odleglosci_k_sasiadow(x_scaled, k=int(min_samples))
+    silhouette = oblicz_silhouette_bez_szumu(x_scaled, labels)
+    liczba_do_silhouette = int((labels != -1).sum())
 
     artefakt = {
         "algorithm": "DBSCAN",
@@ -203,6 +226,8 @@ def trenuj_i_zapisz_dbscan(
         "core_components": core_components,
         "core_labels": core_labels,
         "k_distance_kwantyle": k_distance_kwantyle,
+        "silhouette_score": silhouette,
+        "liczba_punktow_do_silhouette": liczba_do_silhouette,
         "liczba_ofert": int(len(df_clean)),
         "liczba_klastrow": len(klastry_ids),
         "liczba_anomalii": int(liczba_anomalii),
@@ -230,13 +255,56 @@ def zaladuj_lub_trenuj_dbscan(
     return trenuj_i_zapisz_dbscan(model_path=target_path)
 
 
+def klasyfikuj_oferte_dbscan(
+    payload: dict[str, Any],
+    artefakt: dict[str, Any] | None = None,
+    model_path: Path | str = DEFAULT_DBSCAN_MODEL_PATH,
+) -> dict[str, Any]:
+    """Klasyfikuje pojedyncza oferte wzgledem punktow rdzeniowych DBSCAN i wykrywa anomalie (-1)."""
+    model_data = artefakt if artefakt is not None else zaladuj_lub_trenuj_dbscan(model_path=model_path)
+    dane_wejsciowe = waliduj_oferte_do_klastrowania(payload)
+
+    df_input = pd.DataFrame([dane_wejsciowe])[["metraz", "cena", "liczba_pokoi", "czynsz"]]
+    x_new, _, _ = przygotuj_macierz_klastrowania(df_input, scaler=model_data["scaler"])
+
+    core_components = model_data["core_components"]
+    core_labels = model_data["core_labels"]
+    eps = float(model_data["eps"])
+
+    if len(core_components) == 0:
+        klastr_id = -1
+        czy_anomalia = True
+        min_dist = None
+    else:
+        odleglosci = np.linalg.norm(core_components - x_new[0], axis=1)
+        idx = int(np.argmin(odleglosci))
+        min_dist = float(odleglosci[idx])
+        if min_dist <= eps:
+            klastr_id = int(core_labels[idx])
+            czy_anomalia = False
+        else:
+            klastr_id = -1
+            czy_anomalia = True
+
+    return {
+        "algorithm": "DBSCAN",
+        "klastr_id": klastr_id,
+        "czy_anomalia": czy_anomalia,
+        "odleglosc_do_rdzenia": round(min_dist, 4) if min_dist is not None else None,
+        "eps": eps,
+        "silhouette_score": model_data.get("silhouette_score"),
+        "cena_m2": round(dane_wejsciowe["cena"] / dane_wejsciowe["metraz"], 2),
+        "dane_wejsciowe": dane_wejsciowe,
+    }
+
+
 if __name__ == "__main__":
     wynik = trenuj_i_zapisz_dbscan()
     print(
         f"Algorytm: {wynik['algorithm']} | Zrodlo: {wynik['zrodlo_danych']} | "
         f"Oferty: {wynik['liczba_ofert']} | eps={wynik['eps']} | min_samples={wynik['min_samples']} | "
         f"Klastry: {wynik['liczba_klastrow']} | Anomalie (-1): {wynik['liczba_anomalii']} "
-        f"({wynik['odsetek_anomalii_proc']}%)"
+        f"({wynik['odsetek_anomalii_proc']}%) | Silhouette (bez -1): {wynik['silhouette_score']}"
     )
     print("Kwantyle k-distance:", wynik["k_distance_kwantyle"])
     for kl in wynik["klastry"]:
@@ -256,5 +324,5 @@ if __name__ == "__main__":
         print(
             f"  eps={wiersz['eps']}, min_samples={wiersz['min_samples']} -> "
             f"klastry={wiersz['liczba_klastrow']}, anomalie={wiersz['liczba_anomalii']} "
-            f"({wiersz['odsetek_anomalii_proc']}%)"
+            f"({wiersz['odsetek_anomalii_proc']}%), silhouette={wiersz['silhouette_score']}"
         )

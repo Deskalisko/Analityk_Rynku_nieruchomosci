@@ -16,3 +16,4 @@ dominik -> zadania #80 i #81: DecisionTree i RandomForest, metryka RMSE, wybor n
 dominik -> zwiekszenie liczby ofert do 220 (206 + 14 anomalii), ponowny trening i porownanie wynikow w README
 dominik -> #27 klasteryzacja Fuzzy C-Means z cecha cena_m2, urealnione segmenty i ceny w generatorze
 nikolas -> zadanie #82: klastrowanie DBSCAN i wykrywanie anomalii rynkowych (-1), dobor eps i min_samples, endpoint POST /api/ai/train-dbscan oraz testy unittest
+nikolas -> zadanie #83: Silhouette Score dla DBSCAN bez szumu (-1), klasyfikacja pojedynczej oferty z detekcja anomalii, endpoint POST /api/ai/assign-cluster oraz testy unittest

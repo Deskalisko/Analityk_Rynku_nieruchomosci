@@ -8,7 +8,10 @@ PYTHON_DIR = Path(__file__).resolve().parents[1]
 if str(PYTHON_DIR) not in sys.path:
     sys.path.insert(0, str(PYTHON_DIR))
 
+from klastrowanie_dbscan import trenuj_i_zapisz_dbscan  # noqa: E402
+from klastrowanie_fcm import trenuj_i_zapisz_fcm  # noqa: E402
 from main import app  # noqa: E402
+from preprocessing import wczytaj_oferty_z_json  # noqa: E402
 from walidacja import BladWalidacjiDanych, waliduj_oferte_do_klastrowania  # noqa: E402
 
 
@@ -56,6 +59,7 @@ class FlaskApiTest(unittest.TestCase):
         self.assertIn("POST /api/ai/train-fcm", data_index["endpoints"])
         self.assertIn("POST /api/ai/predict-fcm", data_index["endpoints"])
         self.assertIn("POST /api/ai/train-dbscan", data_index["endpoints"])
+        self.assertIn("POST /api/ai/assign-cluster", data_index["endpoints"])
 
         resp_health = self.client.get("/health")
         self.assertEqual(resp_health.status_code, 200)
@@ -147,97 +151,6 @@ class FlaskApiTest(unittest.TestCase):
             set(body["modele"].keys()),
             {"LinearRegression", "DecisionTreeRegressor", "RandomForestRegressor"},
         )
-
-    def test_train_i_predict_fcm_kody_200_400_422(self):
-        self._ustaw_tymczasowy_model()
-        oferty = []
-        for i in range(12):
-            oferty.append({
-                "id": i + 1,
-                "metraz": 30.0 + i * 6.0,
-                "cena": 300000 + i * 65000,
-                "liczba_pokoi": 1 if i < 4 else (2 if i < 8 else 4),
-                "czynsz": 310.0 + i * 55.0,
-                "osiedle": "Baranówka" if i % 2 == 0 else "Śródmieście",
-            })
-
-        resp_train = self.client.post("/api/ai/train-fcm", json={"oferty": oferty})
-        self.assertEqual(resp_train.status_code, 200)
-        body_train = resp_train.get_json()
-        self.assertEqual(body_train["status"], "trained")
-        self.assertEqual(body_train["algorithm"], "FuzzyCMeans")
-        self.assertEqual(len(body_train["segmenty"]), 3)
-        self.assertGreater(body_train["fpc"], 0.4)
-
-        resp_pred = self.client.post(
-            "/api/ai/predict-fcm",
-            json={"metraz": 90, "cena": 960000, "liczba_pokoi": 4, "czynsz": 900},
-        )
-        self.assertEqual(resp_pred.status_code, 200)
-        body_pred = resp_pred.get_json()
-        self.assertEqual(body_pred["klastr_id"], 2)
-        self.assertEqual(body_pred["nazwa_klastra"], "Premium")
-        self.assertAlmostEqual(sum(body_pred["przynaleznosci_proc"].values()), 100.0, delta=0.1)
-
-        resp_400 = self.client.post("/api/ai/predict-fcm", data="", content_type="application/json")
-        self.assertEqual(resp_400.status_code, 400)
-
-        resp_422 = self.client.post("/api/ai/predict-fcm", json={"metraz": -5, "cena": 0})
-        self.assertEqual(resp_422.status_code, 422)
-        self.assertIn("details", resp_422.get_json())
-
-    def test_train_dbscan_kody_200_400_422(self):
-        self._ustaw_tymczasowy_model()
-        oferty = []
-        for i in range(12):
-            oferty.append({
-                "id": i + 1,
-                "metraz": 48.0 + (i % 3) * 2.0,
-                "cena": 460000 + (i % 3) * 15000,
-                "liczba_pokoi": 2,
-                "czynsz": 460.0 + (i % 3) * 15.0,
-                "osiedle": "Baranówka",
-            })
-        oferty.append({
-            "id": 99,
-            "metraz": 50.0,
-            "cena": 1950000.0,
-            "liczba_pokoi": 2,
-            "czynsz": 950.0,
-            "osiedle": "Baranówka",
-        })
-
-        resp_ok = self.client.post(
-            "/api/ai/train-dbscan",
-            json={"oferty": oferty, "eps": 0.9, "min_samples": 4},
-        )
-        self.assertEqual(resp_ok.status_code, 200)
-        body = resp_ok.get_json()
-        self.assertEqual(body["status"], "trained")
-        self.assertEqual(body["algorithm"], "DBSCAN")
-        self.assertEqual(body["eps"], 0.9)
-        self.assertEqual(body["min_samples"], 4)
-        self.assertEqual(body["zrodlo_danych"], "payload")
-        self.assertGreaterEqual(body["liczba_anomalii"], 1)
-        self.assertTrue(Path(app.config["DBSCAN_MODEL_PATH"]).exists())
-
-        with patch("walidacja.wczytaj_oferty_z_bazy", return_value=oferty) as mock_db:
-            resp_db = self.client.post("/api/ai/train-dbscan", json={})
-            self.assertEqual(resp_db.status_code, 200)
-            self.assertEqual(resp_db.get_json()["zrodlo_danych"], "postgresql")
-            mock_db.assert_called_once()
-
-        resp_400 = self.client.post("/api/ai/train-dbscan", data="{bad", content_type="application/json")
-        self.assertEqual(resp_400.status_code, 400)
-
-        for zly_payload in (
-            {"eps": -0.5},
-            {"min_samples": 1},
-            {"min_samples": 3.5},
-        ):
-            resp_422 = self.client.post("/api/ai/train-dbscan", json=zly_payload)
-            self.assertEqual(resp_422.status_code, 422)
-            self.assertIn("details", resp_422.get_json())
         self.assertTrue(Path(app.config["MODEL_PATH"]).exists())
 
         ogloszenia_eloquent = [
@@ -457,6 +370,7 @@ class FlaskApiTest(unittest.TestCase):
         self.assertEqual(body["eps"], 0.9)
         self.assertEqual(body["min_samples"], 4)
         self.assertEqual(body["zrodlo_danych"], "payload")
+        self.assertIn("silhouette_score", body)
         self.assertGreaterEqual(body["liczba_anomalii"], 1)
         self.assertTrue(Path(app.config["DBSCAN_MODEL_PATH"]).exists())
 
@@ -477,6 +391,56 @@ class FlaskApiTest(unittest.TestCase):
             resp_422 = self.client.post("/api/ai/train-dbscan", json=zly_payload)
             self.assertEqual(resp_422.status_code, 422)
             self.assertIn("details", resp_422.get_json())
+
+    def test_assign_cluster_kody_200_400_422(self):
+        self._ustaw_tymczasowy_model()
+        oferty = wczytaj_oferty_z_json()
+        trenuj_i_zapisz_fcm(dane=oferty, model_path=app.config["FCM_MODEL_PATH"], zrodlo_danych="json")
+        trenuj_i_zapisz_dbscan(dane=oferty, model_path=app.config["DBSCAN_MODEL_PATH"], zrodlo_danych="json")
+
+        resp_std = self.client.post(
+            "/api/ai/assign-cluster",
+            json={"metraz": 55, "cena": 540000, "liczba_pokoi": 3, "czynsz": 520},
+        )
+        self.assertEqual(resp_std.status_code, 200)
+        body_std = resp_std.get_json()
+        self.assertFalse(body_std["czy_anomalia"])
+        self.assertIn(body_std["klastr_id"], (0, 1, 2))
+        self.assertIn("przynaleznosci", body_std)
+        self.assertIn("przynaleznosci_proc", body_std)
+        self.assertIn("fcm", body_std)
+        self.assertIn("dbscan", body_std)
+
+        resp_bez_czynszu = self.client.post(
+            "/api/ai/assign-cluster",
+            json={"metraz": 58, "cena": 600000, "liczba_pokoi": 3},
+        )
+        self.assertEqual(resp_bez_czynszu.status_code, 200)
+        body_bez = resp_bez_czynszu.get_json()
+        self.assertFalse(body_bez["czy_anomalia"])
+        self.assertEqual(body_bez["klastr_id"], 1)
+
+        resp_anom = self.client.post(
+            "/api/ai/assign-cluster",
+            json={"metraz": 55, "cena": 1950000, "liczba_pokoi": 2, "czynsz": 950},
+        )
+        self.assertEqual(resp_anom.status_code, 200)
+        body_anom = resp_anom.get_json()
+        self.assertTrue(body_anom["czy_anomalia"])
+        self.assertEqual(body_anom["klastr_id"], -1)
+        self.assertEqual(body_anom["nazwa_klastra"], "Anomalia rynkowa")
+        self.assertEqual(body_anom["dbscan"]["klastr_id"], -1)
+        self.assertIn(body_anom["fcm"]["klastr_id"], (0, 1, 2))
+
+        resp_400 = self.client.post("/api/ai/assign-cluster", data="{bad", content_type="application/json")
+        self.assertEqual(resp_400.status_code, 400)
+
+        resp_422 = self.client.post(
+            "/api/ai/assign-cluster",
+            json={"metraz": -5, "cena": 0, "liczba_pokoi": 2.5},
+        )
+        self.assertEqual(resp_422.status_code, 422)
+        self.assertIn("details", resp_422.get_json())
 
 
 if __name__ == "__main__":
