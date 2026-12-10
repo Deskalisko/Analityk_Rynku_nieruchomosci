@@ -206,7 +206,7 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    ```powershell
    curl.exe -i -X POST http://localhost:5000/api/ai/predict-price -H "Content-Type: application/json" -d '{\"metraz\":-10,\"liczba_pokoi\":2.5}'
    ```
-   - **PowerShell — pełny pakiet testów automatycznych Pythona** (`34` testów: preprocessing, regresja, Fuzzy C-Means, DBSCAN, `assign-cluster` i obsługa kodów `200/400/404/405/413/422/503`):
+   - **PowerShell — pełny pakiet testów automatycznych Pythona** (`38` testów: preprocessing, regresja, K-Means, Fuzzy C-Means, DBSCAN, `assign-cluster` i obsługa kodów `200/400/404/405/413/422/503`):
    ```powershell
    docker exec analityk_python python -m unittest discover -s tests -v
    ```
@@ -283,6 +283,29 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    - **PowerShell — test walidacji błędnych danych (`HTTP 422`):**
    ```powershell
    curl.exe -i -X POST http://localhost:5000/api/ai/assign-cluster -H "Content-Type: application/json" -d '{\"metraz\":-5,\"cena\":0,\"liczba_pokoi\":2.5}'
+   ```
+11. **Przetestuj klasteryzację K-Means (`k=3`), Silhouette Score i eksperyment przed/po standaryzacji (`#26`, `#28`):**
+   - **Jak działa model i `python/models/kmeans_model.joblib`:**
+     - `klastrowanie_kmeans.py` skaluje cechy (`metraz`, `cena`, `liczba_pokoi`, `czynsz`, `cena_m2`) przez `StandardScaler` z `preprocessing.py`, dzieli oferty na **`k=3` segmenty cenowe** (`0 = Ekonomiczny`, `1 = Standardowy`, `2 = Premium`), sortuje centroidy rosnąco po średniej cenie i zapisuje model do `python/models/kmeans_model.joblib`.
+   - **Centroidy i Silhouette Score na 220 ofertach z PostgreSQL (`k=3`, `Silhouette = 0.4848`, `Inertia = 357.90`):**
+
+     | `klastr_id` / Segment | Liczba ofert | Śr. metraż | Śr. cena (za m²) | Śr. pokoje / czynsz |
+     | :--- | :--- | :--- | :--- | :--- |
+     | `0` — **Ekonomiczny** | `145` szt. | `48.42 m²` | `455 354 PLN` (`9 249 PLN/m²`) | `2.20` pok. / `476 PLN` |
+     | `1` — **Standardowy** | `61` szt. | `79.60 m²` | `943 352 PLN` (`11 747 PLN/m²`) | `3.43` pok. / `798 PLN` |
+     | `2` — **Premium** | `14` szt. | `59.74 m²` | `1 764 166 PLN` (`29 541 PLN/m²`) | `2.71` pok. / `809 PLN` |
+
+     *(Uwaga analityczna do ISI: w twardym K-Means `14` wstrzykniętych anomalii cenowych przejęło 3. klaster `Premium`, co dobrze pokazuje wrażliwość K-Means na wartości odstające w porównaniu z FCM i DBSCAN.)*
+   - **Eksperyment liczby klastrów `k` (220 ofert, po standaryzacji):**
+     - `k=2`: `Silhouette = 0.5018`, `Inertia = 559.84` (`157 / 63`)
+     - `k=3`: `Silhouette = 0.4848`, `Inertia = 357.90` (`145 / 61 / 14`)
+     - `k=4`: `Silhouette = 0.4822`, `Inertia = 198.49` (`63 / 101 / 42 / 14`)
+     - `k=5`: `Silhouette = 0.4803`, `Inertia = 159.39` (`21 / 54 / 95 / 36 / 14`)
+     - `k=6`: `Silhouette = 0.4824`, `Inertia = 129.08` (`21 / 57 / 49 / 43 / 36 / 14`)
+   - **Porównanie przed i po standaryzacji (`k=3`):** bez `StandardScaler` skala samej ceny (`~10^5–10^6 PLN`) całkowicie dominuje nad metrażem i liczbą pokoi; po standaryzacji **`21/220` ofert (`9.55%`)** zmienia przypisanie do klastra (`Silhouette` w przestrzeni 5 cech: `0.4990` przed vs `0.4848` po standaryzacji).
+   - **Trening i pełny raport eksperymentów w terminalu:**
+   ```powershell
+   docker exec analityk_python python klastrowanie_kmeans.py
    ```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)
