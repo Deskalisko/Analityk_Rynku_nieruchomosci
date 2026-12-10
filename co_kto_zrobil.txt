@@ -19,3 +19,4 @@ nikolas -> zadanie #82: klastrowanie DBSCAN i wykrywanie anomalii rynkowych (-1)
 nikolas -> zadanie #83: Silhouette Score dla DBSCAN bez szumu (-1), klasyfikacja pojedynczej oferty z detekcja anomalii, endpoint POST /api/ai/assign-cluster oraz testy unittest
 kamil -> zadania #26 i #28: klasteryzacja K-Means (k=3, StandardScaler, centroidy, zapis .joblib), wyliczenie Silhouette Score, eksperyment liczby klastrow k oraz porownanie przed i po standaryzacji (klastrowanie_kmeans.py + testy unittest + aktualizacja README.md)
 dominik -> #84- porownanie FCM vs K-Means, retrain-and-evaluate, readme
+dominik -> #35 CRUD spoldzielnie, relacja z osiedlami i /api/spoldzielnie/{id}/zgloszenia, testy, readme

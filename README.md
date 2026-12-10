@@ -366,6 +366,46 @@ docker exec analityk_python python ewaluacja.py
 Invoke-RestMethod -Uri http://localhost:5000/api/ai/retrain-and-evaluate -Method Post -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 4
 ```
 
+13. **API spółdzielni (`#35`):**
+
+Zarządzanie spółdzielniami (wraz z przypisywaniem osiedli przez `osiedla_ids`) i podgląd zgłoszeń dla konkretnej spółdzielni.
+
+Endpointy:
+- `GET /api/spoldzielnie` — lista spółdzielni z osiedlami i liczbą ofert/zgłoszeń
+- `GET /api/spoldzielnie/{id}` — szczegóły jednej spółdzielni
+- `POST /api/spoldzielnie` — dodanie nowej spółdzielni (`nazwa` unikalna, `aktualny_czynsz_m2 > 0`)
+- `PUT /api/spoldzielnie/{id}` — edycja spółdzielni i jej osiedli
+- `DELETE /api/spoldzielnie/{id}` — usunięcie spółdzielni
+- `GET /api/spoldzielnie/{id}/zgloszenia` — zgłoszenia czynszu dla danej spółdzielni
+
+Jak sprawdzić:
+- Podgląd (`GET`) można otworzyć od razu w przeglądarce:
+  - http://localhost:8000/api/spoldzielnie
+  - http://localhost:8000/api/spoldzielnie/1/zgloszenia
+- Dodanie nowej spółdzielni (w odpowiedzi dostaniesz jej `id`, np. `6`):
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/spoldzielnie -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"nazwa\":\"Testowa SM\",\"skrot\":\"TSM\",\"aktualny_czynsz_m2\":9.90,\"osiedla_ids\":[1,2]}'
+```
+
+- Edycja i usunięcie (podstaw `id` z odpowiedzi wyżej):
+
+```powershell
+curl.exe -X PUT http://localhost:8000/api/spoldzielnie/6 -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"aktualny_czynsz_m2\":10.45,\"osiedla_ids\":[3]}'
+```
+
+```powershell
+curl.exe -X DELETE http://localhost:8000/api/spoldzielnie/6 -H "Accept: application/json"
+```
+
+Co można zmieniać w polach JSON:
+- `nazwa` — pełna nazwa spółdzielni (musi być unikalna; duplikat zwróci `422`)
+- `skrot` — opcjonalny skrót (np. `TSM`, `RSM`)
+- `aktualny_czynsz_m2` — stawka czynszu w zł za m² (musi być `> 0`; na jej podstawie system wykrywa zmiany czynszu)
+- `strona_www` — opcjonalny adres strony spółdzielni (musi być poprawnym URL-em)
+- `osiedla_ids` — lista ID osiedli obsługiwanych przez spółdzielnię (np. `[1,2]`); przy `PUT` podmienia przypisania na nową listę
+- numer na końcu URL-a (np. `/6` w `PUT`/`DELETE`) — ID spółdzielni, którą edytujesz albo usuwasz
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):
