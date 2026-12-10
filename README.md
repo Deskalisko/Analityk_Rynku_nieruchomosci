@@ -155,34 +155,40 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
 7. **Przetestuj mikroserwis AI we Flasku (`#20`, `#23`, `#24`, `#80`, `#81`):**
    - **Jak działa model (2 etapy):** `POST /api/ai/train-regression` (lub `docker exec analityk_python python regresja.py`) uczy jednocześnie **3 modele regresji** (`LinearRegression`, `DecisionTreeRegressor` z doborem `max_depth` przez CV na `train` oraz `RandomForestRegressor`), liczy `MAE` i `RMSE`, automatycznie wybiera zwycięzcę (`best_model`) i zapisuje całość do `python/models/regresja_models.joblib`. Z kolei `POST /api/ai/predict-price` wczytuje gotowy plik `.joblib` i zwraca wycenę ze zwycięzcy + porównanie cen wszystkich 3 modeli (`porownanie_modeli`).
    - **Czym jest plik `python/models/regresja_models.joblib`:**
-     - *Skąd się bierze:* powstaje podczas treningu (`POST /api/ai/train-regression` lub `python regresja.py`) przez zapis `joblib.dump()` z biblioteki `joblib` (standard w `scikit-learn` do zapisywania gotowych modeli). Jeśli pliku jeszcze nie ma na dysku, funkcja `zaladuj_lub_trenuj_model()` sama go wygeneruje przy pierwszym zapytaniu o wycenę.
-     - *Co jest w środku:* wszystkie 3 wytrenowane pipeline'y (`LinearRegression`, `DecisionTreeRegressor`, `RandomForestRegressor`) razem z dopasowanymi `OneHotEncoder` i `SimpleImputer`, wyliczone metryki `MAE`/`RMSE`, nazwa `best_model`, wagi cech i mapa osiedli.
-     - *Po co i jak go odczytujemy:* przy każdej wycenie (`POST /api/ai/predict-price`) Flask nie musi za każdym razem pobierać ofert z PostgreSQL ani liczyć treningu z walidacją krzyżową. Wczytuje gotowy plik przez `joblib.load()` i zwraca wynik w ułamku sekundy. Plik nadpisuje się dopiero po ponownym uruchomieniu treningu, gdy zmienią się oferty w bazie.
+     - _Skąd się bierze:_ powstaje podczas treningu (`POST /api/ai/train-regression` lub `python regresja.py`) przez zapis `joblib.dump()` z biblioteki `joblib` (standard w `scikit-learn` do zapisywania gotowych modeli). Jeśli pliku jeszcze nie ma na dysku, funkcja `zaladuj_lub_trenuj_model()` sama go wygeneruje przy pierwszym zapytaniu o wycenę.
+     - _Co jest w środku:_ wszystkie 3 wytrenowane pipeline'y (`LinearRegression`, `DecisionTreeRegressor`, `RandomForestRegressor`) razem z dopasowanymi `OneHotEncoder` i `SimpleImputer`, wyliczone metryki `MAE`/`RMSE`, nazwa `best_model`, wagi cech i mapa osiedli.
+     - _Po co i jak go odczytujemy:_ przy każdej wycenie (`POST /api/ai/predict-price`) Flask nie musi za każdym razem pobierać ofert z PostgreSQL ani liczyć treningu z walidacją krzyżową. Wczytuje gotowy plik przez `joblib.load()` i zwraca wynik w ułamku sekundy. Plik nadpisuje się dopiero po ponownym uruchomieniu treningu, gdy zmienią się oferty w bazie.
    - **Jak wybieramy najlepszy model (`MAE`, `RMSE`) i dlaczego wygrywa `LinearRegression`:**
-     - *Podział na zbiór treningowy i testowy:* `220` ofert dzielimy na `176` treningowych (po odcięciu `11` skrajnych anomalii cenowych metodą IQR zostaje `165` do nauki) oraz `44` testowych. Każdy z 3 algorytmów wylicza potem ceny tych `44` mieszkań ze zbioru testowego i porównujemy je z prawdziwymi cenami.
-     - *Jak liczymy błąd (przykład dla 3 mieszkań):* załóżmy, że model pomylił się kolejno o `10 tys.`, `20 tys.` i `90 tys. PLN` (kwoty za całe mieszkanie, nie za m²). **`MAE`** to zwykła średnia z pomyłek: `(10 + 20 + 90) / 3 = 40 tys. PLN` (tyle myli się przeciętnie na jednym mieszkaniu). **`RMSE`** najpierw podnosi każdą pomyłkę do kwadratu, liczy średnią i wyciąga pierwiastek (daje ok. `54 tys. PLN`), przez co dużo mocniej karze za jedną dużą wpadkę (`90 tys.`) i zawsze jest większe lub równe `MAE`. System wybiera jako `best_model` ten model, który ma najniższe `RMSE` (przy remisie decyduje `MAE`).
-     - *Dlaczego u nas wygrywa `LinearRegression` (`MAE ok. 33.4 tys.`, `RMSE ok. 40.7 tys.`), a nie `DecisionTreeRegressor` (`MAE ok. 39.2 tys.`, `RMSE ok. 59.2 tys.`) czy `RandomForestRegressor` (`MAE ok. 34.0 tys.`, `RMSE ok. 48.1 tys.`):* na naszych danych cena rośnie w dużej mierze liniowo wraz z metrażem plus konkretna korekta za dzielnicę (np. Śródmieście, Baranówka). `LinearRegression` od razu wyłapuje taki wzór i płynnie wycenia także rzadkie metraże. `DecisionTreeRegressor` działa jak seria pytań „tak/nie” i wrzuca oferty do przedziałów (np. *metraż > 55 m2?* daje średnią z mieszkań w tej grupie). Przy `165` ofertach na `12` osiedli w pojedynczym przedziale zostaje tylko kilkanaście lokali, więc `DecisionTreeRegressor` gorzej radzi sobie przy nietypowych metrażach niż prosta zależność liniowa. `RandomForestRegressor` uśrednia `100` takich drzew decyzyjnych, więc w `MAE` niemal dogania `LinearRegression` (`34.0` vs `33.4 tys.`), ale w `RMSE` nadal lekko ustępuje. Gdy baza urośnie lub pojawią się zależności nieliniowe, `RandomForestRegressor` może wygrać i po przetrenowaniu z panelu admina system sam przełączy wtedy `best_model`.
+     - _Podział na zbiór treningowy i testowy:_ `220` ofert dzielimy na `176` treningowych (po odcięciu `11` skrajnych anomalii cenowych metodą IQR zostaje `165` do nauki) oraz `44` testowych. Każdy z 3 algorytmów wylicza potem ceny tych `44` mieszkań ze zbioru testowego i porównujemy je z prawdziwymi cenami.
+     - _Jak liczymy błąd (przykład dla 3 mieszkań):_ załóżmy, że model pomylił się kolejno o `10 tys.`, `20 tys.` i `90 tys. PLN` (kwoty za całe mieszkanie, nie za m²). **`MAE`** to zwykła średnia z pomyłek: `(10 + 20 + 90) / 3 = 40 tys. PLN` (tyle myli się przeciętnie na jednym mieszkaniu). **`RMSE`** najpierw podnosi każdą pomyłkę do kwadratu, liczy średnią i wyciąga pierwiastek (daje ok. `54 tys. PLN`), przez co dużo mocniej karze za jedną dużą wpadkę (`90 tys.`) i zawsze jest większe lub równe `MAE`. System wybiera jako `best_model` ten model, który ma najniższe `RMSE` (przy remisie decyduje `MAE`).
+     - _Dlaczego u nas wygrywa `LinearRegression` (`MAE ok. 33.4 tys.`, `RMSE ok. 40.7 tys.`), a nie `DecisionTreeRegressor` (`MAE ok. 39.2 tys.`, `RMSE ok. 59.2 tys.`) czy `RandomForestRegressor` (`MAE ok. 34.0 tys.`, `RMSE ok. 48.1 tys.`):_ na naszych danych cena rośnie w dużej mierze liniowo wraz z metrażem plus konkretna korekta za dzielnicę (np. Śródmieście, Baranówka). `LinearRegression` od razu wyłapuje taki wzór i płynnie wycenia także rzadkie metraże. `DecisionTreeRegressor` działa jak seria pytań „tak/nie” i wrzuca oferty do przedziałów (np. _metraż > 55 m2?_ daje średnią z mieszkań w tej grupie). Przy `165` ofertach na `12` osiedli w pojedynczym przedziale zostaje tylko kilkanaście lokali, więc `DecisionTreeRegressor` gorzej radzi sobie przy nietypowych metrażach niż prosta zależność liniowa. `RandomForestRegressor` uśrednia `100` takich drzew decyzyjnych, więc w `MAE` niemal dogania `LinearRegression` (`34.0` vs `33.4 tys.`), ale w `RMSE` nadal lekko ustępuje. Gdy baza urośnie lub pojawią się zależności nieliniowe, `RandomForestRegressor` może wygrać i po przetrenowaniu z panelu admina system sam przełączy wtedy `best_model`.
    - **Porównanie wyników po zwiększeniu bazy (`150` -> `220` urealnionych ofert, dane z PostgreSQL):**
 
-     | Model | 150 ofert (`112/30` po IQR) | 220 ofert (`165/44` po IQR) | Zmiana `RMSE` |
-     | :--- | :--- | :--- | :--- |
-     | `LinearRegression` (**BEST**) | `MAE 38 044 PLN` / `RMSE 52 077 PLN` | `MAE 33 410 PLN` / `RMSE 40 659 PLN` | `-11 418 PLN` |
-     | `RandomForestRegressor` | `MAE 56 731 PLN` / `RMSE 73 895 PLN` | `MAE 34 003 PLN` / `RMSE 48 134 PLN` (`depth=10`) | `-25 761 PLN` |
-     | `DecisionTreeRegressor` | `MAE 67 952 PLN` / `RMSE 85 680 PLN` (`depth=None`) | `MAE 39 152 PLN` / `RMSE 59 231 PLN` (`depth=6`) | `-26 449 PLN` |
+     | Model                         | 150 ofert (`112/30` po IQR)                         | 220 ofert (`165/44` po IQR)                       | Zmiana `RMSE` |
+     | :---------------------------- | :-------------------------------------------------- | :------------------------------------------------ | :------------ |
+     | `LinearRegression` (**BEST**) | `MAE 38 044 PLN` / `RMSE 52 077 PLN`                | `MAE 33 410 PLN` / `RMSE 40 659 PLN`              | `-11 418 PLN` |
+     | `RandomForestRegressor`       | `MAE 56 731 PLN` / `RMSE 73 895 PLN`                | `MAE 34 003 PLN` / `RMSE 48 134 PLN` (`depth=10`) | `-25 761 PLN` |
+     | `DecisionTreeRegressor`       | `MAE 67 952 PLN` / `RMSE 85 680 PLN` (`depth=None`) | `MAE 39 152 PLN` / `RMSE 59 231 PLN` (`depth=6`)  | `-26 449 PLN` |
 
      Większa liczba ofert (`220` zamiast `150`) poprawiła dokładność wszystkich trzech modeli: najbardziej zyskały `DecisionTreeRegressor` (spadek `RMSE` o blisko `31 tys. PLN` i stabilniejsze drzewo `max_depth=5` zamiast `None`) oraz `RandomForestRegressor` (spadek `RMSE` o ponad `25 tys. PLN`).
+
    - **Przeglądarka:** wejdź na `http://localhost:5000/` (lista aktywnych endpointów AI).
    - **PowerShell — status i połączenie z PostgreSQL** (powinno zwrócić `status: healthy` i `database: connected`):
+
    ```powershell
    Invoke-RestMethod http://localhost:5000/health?check_db=1
    ```
+
    - **PowerShell — trening 3 modeli regresji na aktualnych ofertach z PostgreSQL** (zwraca `best_model`, `mae`, `rmse`, `modele` z porównaniem wszystkich 3 algorytmów oraz wagi cech):
+
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/train-regression -Method Post -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 5
    ```
+
    ```powershell
    docker exec analityk_python python regresja.py
    ```
+
    - **PowerShell — wycena pojedynczego mieszkania (`200 OK`):**
      - Zamiast PowerShella możesz też użyć **Postmana / Thunder Clienta w VS Code** (wysyłając zwykły JSON na `POST http://localhost:5000/api/ai/predict-price`). W samym JSON-ie zmieniasz następujące pola:
        - `metraz` — liczba `> 0` (wymagane, np. `35`, `55.5`, `80`),
@@ -190,26 +196,36 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
        - `czynsz` — liczba `>= 0` (opcjonalne, np. `450`, `600`; jeśli pominiesz to pole, model sam wstawi medianę),
        - `osiedle` (nazwa) **albo** `osiedle_id` (`1`–`12` z tabeli `osiedla`): `1: Śródmieście`, `2: Baranówka`, `3: Nowe Miasto`, `4: Drabinianka`, `5: Słocina`, `6: Zalesie`, `7: Pobitno`, `8: Projektant (Przybyszówka)`, `9: Staromieście`, `10: Kmity`, `11: 1000-lecia`, `12: Staroniwa`.
      - Podgląd aktualnych osiedli i ich średnich cen z bazy PostgreSQL (możesz też zobaczyć w pgAdmin 4):
+
    ```powershell
    docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT id, nazwa, srednia_cena_m2 FROM osiedla ORDER BY id;"
    ```
-     - opcjonalnie możesz też podać `model` (`LinearRegression`, `DecisionTreeRegressor` lub `RandomForestRegressor`), żeby wymusić wycenę konkretnym algorytmem; bez tego zwraca zwycięzcę + `porownanie_modeli` dla wszystkich 3.
-     - Przykład 1 — pełna oferta (`Baranówka`, `55 m2`, `3 pokoje`, `czynsz 500` — powinno wycenić na ok. `531 tys. PLN` oraz zwrócić `porownanie_modeli`):
+
+   - opcjonalnie możesz też podać `model` (`LinearRegression`, `DecisionTreeRegressor` lub `RandomForestRegressor`), żeby wymusić wycenę konkretnym algorytmem; bez tego zwraca zwycięzcę + `porownanie_modeli` dla wszystkich 3.
+   - Przykład 1 — pełna oferta (`Baranówka`, `55 m2`, `3 pokoje`, `czynsz 500` — powinno wycenić na ok. `531 tys. PLN` oraz zwrócić `porownanie_modeli`):
+
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-price -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":55,"liczba_pokoi":3,"czynsz":500,"osiedle":"Baranówka"}')) | ConvertTo-Json -Depth 5
    ```
-     - Przykład 2 — kalkulator gościa bez czynszu (`Śródmieście`, `50 m2`, `2 pokoje` — imputer uzupełnia medianę czynszu, wynik ok. `617 tys. PLN`; zamiast `"osiedle":"Śródmieście"` można podać `"osiedle_id":1`):
+
+   - Przykład 2 — kalkulator gościa bez czynszu (`Śródmieście`, `50 m2`, `2 pokoje` — imputer uzupełnia medianę czynszu, wynik ok. `617 tys. PLN`; zamiast `"osiedle":"Śródmieście"` można podać `"osiedle_id":1`):
+
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-price -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":50,"liczba_pokoi":2,"osiedle":"Śródmieście"}')) | ConvertTo-Json -Depth 5
    ```
+
    - **PowerShell — test walidacji błędnych danych (`HTTP 422`):** powinno zwrócić odpowiedź JSON z listą błędów w `details` dla ujemnego metrażu, ułamkowej liczby pokoi i braku osiedla:
+
    ```powershell
    curl.exe -i -X POST http://localhost:5000/api/ai/predict-price -H "Content-Type: application/json" -d '{\"metraz\":-10,\"liczba_pokoi\":2.5}'
    ```
-   - **PowerShell — pełny pakiet testów automatycznych Pythona** (`38` testów: preprocessing, regresja, K-Means, Fuzzy C-Means, DBSCAN, `assign-cluster` i obsługa kodów `200/400/404/405/413/422/503`):
+
+   - **PowerShell — pełny pakiet testów automatycznych Pythona** (`41` testów: preprocessing, regresja, K-Means, Fuzzy C-Means, DBSCAN, `assign-cluster`, `retrain-and-evaluate` i obsługa kodów `200/400/404/405/413/422/503`):
+
    ```powershell
    docker exec analityk_python python -m unittest discover -s tests -v
    ```
+
 8. **Przetestuj klasteryzację rozmytą Fuzzy C-Means (`#27` — segmentacja ofert i oferty graniczne):**
    - **Po co to robimy i do czego przyda się w aplikacji:**
      - Przy dodawaniu lub edycji ogłoszenia backend automatycznie przypisze lokal do jednego z 3 segmentów cenowych (`klastr_id`: `0 = Ekonomiczny`, `1 = Standardowy`, `2 = Premium`) — ułatwi to filtrowanie na liście ofert i kolorowanie pinezek na mapie Leaflet.
@@ -222,21 +238,26 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
      - **`Silhouette Score` (zakres `-1..1`):** mierzy spójność ofert wewnątrz segmentu względem sąsiednich grup. Wynik **`~0.42`** na ciągłych danych cenowych rynku nieruchomości oznacza solidną, wyraźną segmentację.
      - **Realne segmenty po odwróceniu standaryzacji (220 ofert z PostgreSQL, `m=2.0`):**
 
-       | `klastr_id` / Segment | Liczba ofert | Śr. metraż | Śr. cena (za m²) | Śr. pokoje / czynsz |
-       | :--- | :--- | :--- | :--- | :--- |
-       | `0` — **Ekonomiczny** | `72` szt. | `39.9 m²` | `355 678 PLN` (`8 739 PLN/m²`) | `1.76` pok. / `393 PLN` |
-       | `1` — **Standardowy** | `98` szt. | `59.4 m²` | `621 796 PLN` (`10 454 PLN/m²`) | `2.80` pok. / `592 PLN` |
-       | `2` — **Premium** | `50` szt. | `83.5 m²` | `1 154 851 PLN` (`14 261 PLN/m²`) | `3.60` pok. / `861 PLN` |
+       | `klastr_id` / Segment | Liczba ofert | Śr. metraż | Śr. cena (za m²)                  | Śr. pokoje / czynsz     |
+       | :-------------------- | :----------- | :--------- | :-------------------------------- | :---------------------- |
+       | `0` — **Ekonomiczny** | `72` szt.    | `39.9 m²`  | `355 678 PLN` (`8 739 PLN/m²`)    | `1.76` pok. / `393 PLN` |
+       | `1` — **Standardowy** | `98` szt.    | `59.4 m²`  | `621 796 PLN` (`10 454 PLN/m²`)   | `2.80` pok. / `592 PLN` |
+       | `2` — **Premium**     | `50` szt.    | `83.5 m²`  | `1 154 851 PLN` (`14 261 PLN/m²`) | `3.60` pok. / `861 PLN` |
 
      - **Eksperyment rozmycia `m` (raport ISI):** `m=1.5` daje ostrzejsze granice (`FPC 0.87`, `Silhouette 0.43`, `18` ofert granicznych), domyślne `m=2.0` daje naturalną miękkość (`FPC 0.69`, `40` granicznych), a `m=2.5` mocno rozmywa granice (`FPC 0.56`, `83` granicznych).
+
    - **Trening w terminalu (wypisuje segmenty i porównanie `m=1.5 / 2.0 / 2.5`):**
+
    ```powershell
    docker exec analityk_python python klastrowanie_fcm.py
    ```
+
    - **PowerShell — trening FCM z PostgreSQL przez Flask (`POST /api/ai/train-fcm`):**
+
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/train-fcm -Method Post -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 5
    ```
+
    - **PowerShell — przypisanie pojedynczego mieszkania do klastra (`POST /api/ai/predict-fcm`):**
      - W PowerShellu lub **Postmanie / Thunder Clientcie** (`POST http://localhost:5000/api/ai/predict-fcm`) możesz podmieniać następujące pola w JSON-ie (`cena_m2` wylicza się automatycznie):
        - `metraz` — liczba `> 0` (wymagane, np. `34`, `46`, `60`, `90`),
@@ -244,69 +265,106 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
        - `liczba_pokoi` — liczba całkowita `> 0` (wymagane, np. `1`, `2`, `3`, `4`),
        - `czynsz` — liczba `>= 0` (opcjonalne, np. `330`, `590`, `920`; jeśli pominiesz to pole, imputer wstawi medianę).
      - Przykład 1 — mały lokal (`34 m2`, `300 tys. PLN`, `1 pokój`, `czynsz 330` -> `Ekonomiczny`, ok. `87%` pewności):
+
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-fcm -Method Post -ContentType "application/json" -Body '{"metraz":34,"cena":300000,"liczba_pokoi":1,"czynsz":330}' | ConvertTo-Json -Depth 4
    ```
-     - Przykład 2 — mieszkanie graniczne bez podanego czynszu (`46 m2`, `450 tys. PLN`, `2 pokoje` -> `czy_graniczna: true`, rozkład ok. `60%` Ekonomiczny / `36%` Standardowy):
+
+   - Przykład 2 — mieszkanie graniczne bez podanego czynszu (`46 m2`, `450 tys. PLN`, `2 pokoje` -> `czy_graniczna: true`, rozkład ok. `60%` Ekonomiczny / `36%` Standardowy):
+
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-fcm -Method Post -ContentType "application/json" -Body '{"metraz":46,"cena":450000,"liczba_pokoi":2}' | ConvertTo-Json -Depth 4
    ```
-     - Przykład 3 — apartament Premium (`90 m2`, `1 200 tys. PLN`, `4 pokoje`, `czynsz 920` -> `Premium`, ok. `94%` pewności):
+
+   - Przykład 3 — apartament Premium (`90 m2`, `1 200 tys. PLN`, `4 pokoje`, `czynsz 920` -> `Premium`, ok. `94%` pewności):
+
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/predict-fcm -Method Post -ContentType "application/json" -Body '{"metraz":90,"cena":1200000,"liczba_pokoi":4,"czynsz":920}' | ConvertTo-Json -Depth 4
    ```
+
    - **PowerShell — test walidacji błędnych danych (`HTTP 422`):**
+
    ```powershell
    curl.exe -i -X POST http://localhost:5000/api/ai/predict-fcm -H "Content-Type: application/json" -d '{\"metraz\":-5,\"cena\":0}'
    ```
-9. **Przetestuj klasteryzację gęstościową DBSCAN i wykrywanie anomalii (`#82`):**
-   - **Dobór parametrów (`eps=0.80`, `min_samples=5`):** na 5 standaryzowanych cechach (`metraz`, `cena`, `liczba_pokoi`, `czynsz`, `cena_m2`) wyodrębnia `4` gęste klastry rynkowe (`21` kawalerek, `75` lokali 2-pok., `83` lokali 3-pok., `27` lokali 4-pok.) i oznacza dokładnie **`14/14` wstrzykniętych anomalii cenowych etykietą `-1`** (`0` fałszywych alarmów wśród ofert standardowych). Wynik zapisuje się w `python/models/dbscan_model.joblib`.
+
+9. **Przetestuj wykrywanie anomalii algorytmem DBSCAN (`#82`):**
+   - **Jak to działa:** DBSCAN grupuje mieszkania leżące blisko siebie pod względem metrażu, ceny, liczby pokoi, czynszu i ceny za m². Na naszych `220` ofertach znajduje `4` gęste grupy (kawalerki `21` szt., 2-pok. `75` szt., 3-pok. `83` szt., 4-pok. `27` szt.), a `14` odstających cenowo lokali oznacza jako anomalie z etykietą `-1`. Wynik zapisuje w `python/models/dbscan_model.joblib`.
+   - **Co oznaczają parametry:** `eps=0.80` to maksymalna odległość między sąsiednimi mieszkaniami (po standaryzacji), a `min_samples=5` to minimalna liczba lokali potrzebna do utworzenia grupy. Gdy wpiszesz w komendzie puste `{}`, Flask użyje domyślnych ustawień i policzy wszystko na ofertach z bazy PostgreSQL. Możesz też podać własne wartości, np. `{"eps": 0.9, "min_samples": 4}`.
    - **Trening w terminalu (wypisuje klastry, top anomalii `-1` oraz tabelę siatki `eps`/`min_samples`):**
    ```powershell
    docker exec analityk_python python klastrowanie_dbscan.py
    ```
-   - **PowerShell — trening DBSCAN z PostgreSQL przez Flask (`POST /api/ai/train-dbscan`):**
+
+   - **PowerShell (trening DBSCAN przez API Flaska):**
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/train-dbscan -Method Post -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 5
    ```
-10. **Przetestuj Silhouette Score DBSCAN (bez szumu `-1`) i przypisanie klastra dla nowej oferty (`#83`):**
-   - **Silhouette Score (bez `-1`):** po odfiltrowaniu 14 anomalii (`-1`) wskaźnik spójności dla `206` ofert w `4` klastrach DBSCAN (`eps=0.80`, `min_samples=5`) wynosi **`0.3974`** (zwracany w `POST /api/ai/train-dbscan` i zapisany w `dbscan_model.joblib`).
-   - **Endpoint `POST /api/ai/assign-cluster`:** klasyfikuje pojedynczą ofertę jednocześnie w **FCM** i **DBSCAN** — dla typowego mieszkania zwraca segment FCM (`klastr_id = 0/1/2` + wektor przynależności), a jeśli oferta odbiega od punktów rdzeniowych DBSCAN na odległość `> eps`, oznacza ją jako **`klastr_id = -1`** (`"Anomalia rynkowa"`, `czy_anomalia: true`).
-   - **PowerShell — oferta standardowa (`200 OK`, `czy_anomalia: false`):**
-   ```powershell
-   Invoke-RestMethod -Uri http://localhost:5000/api/ai/assign-cluster -Method Post -ContentType "application/json" -Body '{"metraz":55,"cena":540000,"liczba_pokoi":3,"czynsz":520}' | ConvertTo-Json -Depth 4
-   ```
-   - **PowerShell — oferta będąca anomalią cenową (`200 OK`, `klastr_id: -1`, `czy_anomalia: true`):**
-   ```powershell
-   Invoke-RestMethod -Uri http://localhost:5000/api/ai/assign-cluster -Method Post -ContentType "application/json" -Body '{"metraz":55,"cena":1950000,"liczba_pokoi":2,"czynsz":950}' | ConvertTo-Json -Depth 4
-   ```
-   - **PowerShell — test walidacji błędnych danych (`HTTP 422`):**
-   ```powershell
-   curl.exe -i -X POST http://localhost:5000/api/ai/assign-cluster -H "Content-Type: application/json" -d '{\"metraz\":-5,\"cena\":0,\"liczba_pokoi\":2.5}'
-   ```
-11. **Przetestuj klasteryzację K-Means (`k=3`), Silhouette Score i eksperyment przed/po standaryzacji (`#26`, `#28`):**
-   - **Jak działa model i `python/models/kmeans_model.joblib`:**
-     - `klastrowanie_kmeans.py` skaluje cechy (`metraz`, `cena`, `liczba_pokoi`, `czynsz`, `cena_m2`) przez `StandardScaler` z `preprocessing.py`, dzieli oferty na **`k=3` segmenty cenowe** (`0 = Ekonomiczny`, `1 = Standardowy`, `2 = Premium`), sortuje centroidy rosnąco po średniej cenie i zapisuje model do `python/models/kmeans_model.joblib`.
-   - **Centroidy i Silhouette Score na 220 ofertach z PostgreSQL (`k=3`, `Silhouette = 0.4848`, `Inertia = 357.90`):**
+10. **Przetestuj przypisywanie klastra dla nowej oferty (`#83` — `POST /api/ai/assign-cluster`):**
 
-     | `klastr_id` / Segment | Liczba ofert | Śr. metraż | Śr. cena (za m²) | Śr. pokoje / czynsz |
-     | :--- | :--- | :--- | :--- | :--- |
-     | `0` — **Ekonomiczny** | `145` szt. | `48.42 m²` | `455 354 PLN` (`9 249 PLN/m²`) | `2.20` pok. / `476 PLN` |
-     | `1` — **Standardowy** | `61` szt. | `79.60 m²` | `943 352 PLN` (`11 747 PLN/m²`) | `3.43` pok. / `798 PLN` |
-     | `2` — **Premium** | `14` szt. | `59.74 m²` | `1 764 166 PLN` (`29 541 PLN/m²`) | `2.71` pok. / `809 PLN` |
+- **Jak liczymy Silhouette Score (`0.3974`):** anomalie (`-1`) to pojedyncze skrajne oferty rozrzucone po rynku, więc przy ocenie spójności grup najpierw je pomijamy i liczymy wynik dla `206` zwykłych mieszkań w `4` klastrach.
+- **Do czego służy ten endpoint:** Laravel wywołuje go przy dodawaniu lub edycji ogłoszenia. Najpierw DBSCAN sprawdza, czy mieszkanie nie jest anomalią cenową (jeśli tak, zwraca `klastr_id: -1` i `czy_anomalia: true`). Dla zwykłego mieszkania zwraca segment z Fuzzy C-Means (`0 = Ekonomiczny`, `1 = Standardowy`, `2 = Premium`) razem z rozkładem procentowym.
+- **Co możesz zmieniać w JSON-ie:** `metraz` (`> 0`), `cena` (`> 0`), `liczba_pokoi` (całkowite `> 0`) i opcjonalnie `czynsz` (`>= 0`).
+- **PowerShell (zwykła oferta, zwraca `czy_anomalia: false` i segment `Standardowy`):**
 
-     *(Uwaga analityczna do ISI: w twardym K-Means `14` wstrzykniętych anomalii cenowych przejęło 3. klaster `Premium`, co dobrze pokazuje wrażliwość K-Means na wartości odstające w porównaniu z FCM i DBSCAN.)*
-   - **Eksperyment liczby klastrów `k` (220 ofert, po standaryzacji):**
-     - `k=2`: `Silhouette = 0.5018`, `Inertia = 559.84` (`157 / 63`)
-     - `k=3`: `Silhouette = 0.4848`, `Inertia = 357.90` (`145 / 61 / 14`)
-     - `k=4`: `Silhouette = 0.4822`, `Inertia = 198.49` (`63 / 101 / 42 / 14`)
-     - `k=5`: `Silhouette = 0.4803`, `Inertia = 159.39` (`21 / 54 / 95 / 36 / 14`)
-     - `k=6`: `Silhouette = 0.4824`, `Inertia = 129.08` (`21 / 57 / 49 / 43 / 36 / 14`)
-   - **Porównanie przed i po standaryzacji (`k=3`):** bez `StandardScaler` skala samej ceny (`~10^5–10^6 PLN`) całkowicie dominuje nad metrażem i liczbą pokoi; po standaryzacji **`21/220` ofert (`9.55%`)** zmienia przypisanie do klastra (`Silhouette` w przestrzeni 5 cech: `0.4990` przed vs `0.4848` po standaryzacji).
-   - **Trening i pełny raport eksperymentów w terminalu:**
-   ```powershell
-   docker exec analityk_python python klastrowanie_kmeans.py
-   ```
+```powershell
+Invoke-RestMethod -Uri http://localhost:5000/api/ai/assign-cluster -Method Post -ContentType "application/json" -Body '{"metraz":55,"cena":540000,"liczba_pokoi":3,"czynsz":520}' | ConvertTo-Json -Depth 4
+```
+
+- **PowerShell (anomalia cenowa, zwraca `klastr_id: -1` i `czy_anomalia: true`):**
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:5000/api/ai/assign-cluster -Method Post -ContentType "application/json" -Body '{"metraz":55,"cena":1950000,"liczba_pokoi":2,"czynsz":950}' | ConvertTo-Json -Depth 4
+```
+
+- **PowerShell (błędne dane, zwraca `HTTP 422`):**
+
+```powershell
+curl.exe -i -X POST http://localhost:5000/api/ai/assign-cluster -H "Content-Type: application/json" -d '{\"metraz\":-5,\"cena\":0,\"liczba_pokoi\":2.5}'
+```
+
+11. **Przetestuj klasteryzację K-Means (`#26`, `#28`):**
+
+- **Jak działa model:** `klastrowanie_kmeans.py` dzieli oferty na `k=3` sztywne grupy (`0 = Ekonomiczny`, `1 = Standardowy`, `2 = Premium`) na tych samych 5 wystandaryzowanych cechach co FCM i zapisuje wynik w `python/models/kmeans_model.joblib`. Służy jako punkt odniesienia do porównania z rozmytym FCM w kolejnym kroku.
+- **Wyniki na 220 ofertach z bazy (`Silhouette = 0.4848`, `Inertia = 357.90`):**
+  - `Inertia` mówi, jak ciasne są grupy (im mniej, tym bliżej siebie leżą oferty w klastrze).
+  - `14` drogich anomalii zabrało dla siebie cały 3. klaster `Premium` (śr. `1.76 mln PLN`), przez co zwykłe mieszkania skupiły się w dwóch pierwszych grupach (`145` i `61` szt.). Dlatego w samej aplikacji do wyceny segmentu lepiej sprawdza się połączenie FCM i DBSCAN.
+  - Po wyrównaniu skal przez `StandardScaler` dokładnie `21` z `220` ofert (`9.55%`) zmienia swoją grupę w porównaniu do danych bez skalowania.
+- **Centroidy K-Means (`k=3`):**
+
+  | `klastr_id` / Segment | Liczba ofert | Śr. metraż | Śr. cena (za m²)                  | Śr. pokoje / czynsz     |
+  | :-------------------- | :----------- | :--------- | :-------------------------------- | :---------------------- |
+  | `0` — **Ekonomiczny** | `145` szt.   | `48.42 m²` | `455 354 PLN` (`9 249 PLN/m²`)    | `2.20` pok. / `476 PLN` |
+  | `1` — **Standardowy** | `61` szt.    | `79.60 m²` | `943 352 PLN` (`11 747 PLN/m²`)   | `3.43` pok. / `798 PLN` |
+  | `2` — **Premium**     | `14` szt.    | `59.74 m²` | `1 764 166 PLN` (`29 541 PLN/m²`) | `2.71` pok. / `809 PLN` |
+
+- **Eksperyment liczby klastrów `k` (220 ofert, po standaryzacji):**
+  - `k=2`: `Silhouette = 0.5018`, `Inertia = 559.84` (`157 / 63`)
+  - `k=3`: `Silhouette = 0.4848`, `Inertia = 357.90` (`145 / 61 / 14`)
+  - `k=4`: `Silhouette = 0.4822`, `Inertia = 198.49` (`63 / 101 / 42 / 14`)
+  - `k=5`: `Silhouette = 0.4803`, `Inertia = 159.39` (`21 / 54 / 95 / 36 / 14`)
+  - `k=6`: `Silhouette = 0.4824`, `Inertia = 129.08` (`21 / 57 / 49 / 43 / 36 / 14`)
+- **Trening i pełny raport eksperymentów w terminalu:**
+
+```powershell
+docker exec analityk_python python klastrowanie_kmeans.py
+```
+
+12. **Przetestuj pełne przeliczenie modeli i porównanie FCM vs K-Means (`#84`):**
+
+- **Do czego to służy:** w panelu administratora przycisk „Przelicz modele” wywołuje jeden endpoint `POST /api/ai/retrain-and-evaluate`. Przelicza on od nowa na aktualnych ofertach regresję oraz wszystkie 3 modele klastrowania (FCM, K-Means, DBSCAN), porównuje FCM z K-Means i zwraca gotową listę `klastr_id` do zapisania w bazie.
+- **Wynik porównania FCM vs K-Means na naszych 220 ofertach:** zgodność przypisań wynosi `48.64%` (`107/220` ofert, `ARI = 0.3012`). Różnica wynika głównie z tego, że w K-Means `14` anomalii przejęło klaster `Premium`, a w FCM zostały tam zwykłe duże mieszkania (`50` szt.).
+- **Przeliczenie w terminalu:**
+
+```powershell
+docker exec analityk_python python ewaluacja.py
+```
+
+- **PowerShell (przeliczenie wszystkich modeli przez API Flaska):**
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:5000/api/ai/retrain-and-evaluate -Method Post -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 4
+```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 

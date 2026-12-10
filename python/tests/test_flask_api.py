@@ -34,6 +34,7 @@ class FlaskApiTest(unittest.TestCase):
         self.client = app.test_client()
         self.oryginalny_model_path = app.config.get("MODEL_PATH")
         self.oryginalny_fcm_model_path = app.config.get("FCM_MODEL_PATH")
+        self.oryginalny_kmeans_model_path = app.config.get("KMEANS_MODEL_PATH")
         self.oryginalny_dbscan_model_path = app.config.get("DBSCAN_MODEL_PATH")
         self.tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmpdir.cleanup)
@@ -42,11 +43,13 @@ class FlaskApiTest(unittest.TestCase):
     def _przywroc_model_path(self):
         app.config["MODEL_PATH"] = self.oryginalny_model_path
         app.config["FCM_MODEL_PATH"] = self.oryginalny_fcm_model_path
+        app.config["KMEANS_MODEL_PATH"] = self.oryginalny_kmeans_model_path
         app.config["DBSCAN_MODEL_PATH"] = self.oryginalny_dbscan_model_path
 
     def _ustaw_tymczasowy_model(self):
         app.config["MODEL_PATH"] = Path(self.tmpdir.name) / "regresja_test.joblib"
         app.config["FCM_MODEL_PATH"] = Path(self.tmpdir.name) / "fcm_test.joblib"
+        app.config["KMEANS_MODEL_PATH"] = Path(self.tmpdir.name) / "kmeans_test.joblib"
         app.config["DBSCAN_MODEL_PATH"] = Path(self.tmpdir.name) / "dbscan_test.joblib"
 
     def test_index_i_health(self):
@@ -58,6 +61,7 @@ class FlaskApiTest(unittest.TestCase):
         self.assertIn("POST /api/ai/train-regression", data_index["endpoints"])
         self.assertIn("POST /api/ai/train-fcm", data_index["endpoints"])
         self.assertIn("POST /api/ai/predict-fcm", data_index["endpoints"])
+        self.assertIn("POST /api/ai/retrain-and-evaluate", data_index["endpoints"])
         self.assertIn("POST /api/ai/train-dbscan", data_index["endpoints"])
         self.assertIn("POST /api/ai/assign-cluster", data_index["endpoints"])
 
@@ -441,6 +445,32 @@ class FlaskApiTest(unittest.TestCase):
         )
         self.assertEqual(resp_422.status_code, 422)
         self.assertIn("details", resp_422.get_json())
+
+    def test_retrain_and_evaluate_kody_200_i_422(self):
+        self._ustaw_tymczasowy_model()
+        oferty = []
+        for i in range(12):
+            oferty.append({
+                "id": i + 1,
+                "metraz": 32.0 + i * 5.0,
+                "cena": 310000 + i * 60000,
+                "liczba_pokoi": 1 if i < 4 else (2 if i < 8 else 3),
+                "czynsz": 320.0 + i * 50.0,
+                "osiedle": "Baranówka" if i % 2 == 0 else "Śródmieście",
+            })
+
+        resp_ok = self.client.post("/api/ai/retrain-and-evaluate", json={"oferty": oferty})
+        self.assertEqual(resp_ok.status_code, 200)
+        body = resp_ok.get_json()
+        self.assertEqual(body["status"], "evaluated")
+        self.assertEqual(body["liczba_ofert"], 12)
+        self.assertIn("regresja", body)
+        self.assertIn("klastrowanie", body)
+        self.assertIn("porownanie_fcm_vs_kmeans", body)
+        self.assertEqual(len(body["przypisania_ofert"]), 12)
+
+        resp_422 = self.client.post("/api/ai/retrain-and-evaluate", json={"oferty": []})
+        self.assertEqual(resp_422.status_code, 422)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ import sys
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import BadRequest, InternalServerError, MethodNotAllowed, NotFound, RequestEntityTooLarge
 
+from ewaluacja import przelicz_i_ocen_modele
 from klastrowanie_dbscan import (
     DEFAULT_DBSCAN_MODEL_PATH,
     DEFAULT_EPS,
@@ -13,6 +14,7 @@ from klastrowanie_dbscan import (
     trenuj_i_zapisz_dbscan,
 )
 from klastrowanie_fcm import DEFAULT_FCM_MODEL_PATH, przypisz_klaster_fcm, trenuj_i_zapisz_fcm
+from klastrowanie_kmeans import DEFAULT_KMEANS_MODEL_PATH
 from regresja import DEFAULT_MODEL_PATH, trenuj_i_zapisz_model, wycen_mieszkanie
 from walidacja import (
     BladBazyDanych,
@@ -31,6 +33,7 @@ app.json.sort_keys = False
 app.json.mimetype = "application/json; charset=utf-8"
 app.config.setdefault("MODEL_PATH", DEFAULT_MODEL_PATH)
 app.config.setdefault("FCM_MODEL_PATH", DEFAULT_FCM_MODEL_PATH)
+app.config.setdefault("KMEANS_MODEL_PATH", DEFAULT_KMEANS_MODEL_PATH)
 app.config.setdefault("DBSCAN_MODEL_PATH", DEFAULT_DBSCAN_MODEL_PATH)
 app.config.setdefault("MAX_CONTENT_LENGTH", 10 * 1024 * 1024)
 
@@ -103,6 +106,7 @@ def index():
             "POST /api/ai/predict-fcm",
             "POST /api/ai/train-dbscan",
             "POST /api/ai/assign-cluster",
+            "POST /api/ai/retrain-and-evaluate",
         ],
     }), 200
 
@@ -277,6 +281,24 @@ def assign_cluster():
         },
         "dane_wejsciowe": wynik_fcm["dane_wejsciowe"],
     }), 200
+
+
+@app.route("/api/ai/retrain-and-evaluate", methods=["POST"])
+def retrain_and_evaluate():
+    """Przelicza od nowa regresje i klastrowanie (FCM, K-Means, DBSCAN) oraz zwraca raport."""
+    payload = pobierz_json_payload(wymagany=False)
+    oferty, zrodlo = zaladuj_oferty_do_trenowania(payload=payload)
+    raport = przelicz_i_ocen_modele(
+        dane=oferty,
+        model_paths={
+            "regresja": app.config["MODEL_PATH"],
+            "fcm": app.config["FCM_MODEL_PATH"],
+            "kmeans": app.config["KMEANS_MODEL_PATH"],
+            "dbscan": app.config["DBSCAN_MODEL_PATH"],
+        },
+        zrodlo_danych=zrodlo,
+    )
+    return jsonify(raport), 200
 
 
 if __name__ == "__main__":
