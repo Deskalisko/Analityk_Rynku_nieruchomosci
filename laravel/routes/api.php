@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AnalizaAiController;
 use App\Http\Controllers\Api\SpoldzielniaController;
 use App\Http\Controllers\Api\ZgloszenieCzynszuController;
 use Illuminate\Http\Request;
@@ -17,3 +18,6 @@ Route::get('/zgloszenia-czynszu', [ZgloszenieCzynszuController::class, 'index'])
 Route::get('/zgloszenia-czynszu/{zgloszenieCzynszu}', [ZgloszenieCzynszuController::class, 'show']);
 Route::post('/zgloszenia-czynszu/{zgloszenieCzynszu}/zatwierdz', [ZgloszenieCzynszuController::class, 'zatwierdz']);
 Route::post('/zgloszenia-czynszu/{zgloszenieCzynszu}/odrzuc', [ZgloszenieCzynszuController::class, 'odrzuc']);
+
+Route::post('/admin/analiza/przelicz', [AnalizaAiController::class, 'przelicz']);
+Route::get('/admin/analiza/statystyki', [AnalizaAiController::class, 'statystyki']);

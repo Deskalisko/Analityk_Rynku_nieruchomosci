@@ -368,7 +368,7 @@ Invoke-RestMethod -Uri http://localhost:5000/api/ai/retrain-and-evaluate -Method
 
 13. **API spółdzielni (`#35`):**
 
-Zarządzanie spółdzielniami (wraz z przypisywaniem osiedli przez `osiedla_ids`) i podgląd zgłoszeń dla konkretnej spółdzielni.
+Dzięki temu w aplikacji mamy pełne zarządzanie spółdzielniami (lista, dodawanie, edycja, usuwanie i przypisanie do osiedli Rzeszowa przez `osiedla_ids`), a przy każdej spółdzielni możemy od razu podejrzeć zgłoszone dla niej zmiany czynszu. Bez tego nie da się utrzymać aktualnych stawek bazowych w panelu admina.
 
 Endpointy:
 - `GET /api/spoldzielnie` — lista spółdzielni z osiedlami i liczbą ofert/zgłoszeń
@@ -408,7 +408,7 @@ Co można zmieniać w polach JSON:
 
 14. **Zgłoszenia czynszu — SFWP i zatwierdzanie (`#43`):**
 
-Przeglądanie zgłoszeń zmiany stawki czynszu oraz ich zatwierdzanie/odrzucanie przez administratora.
+Dzięki temu administrator może przeglądać zgłoszenia zmian czynszu z filtrowaniem, wyszukiwaniem, sortowaniem i paginacją, a jednym kliknięciem zatwierdzić albo odrzucić nową stawkę. Po zatwierdzeniu system sam aktualizuje `aktualny_czynsz_m2` wybranej spółdzielni w bazie.
 
 Endpointy:
 - `GET /api/zgloszenia-czynszu` — lista zgłoszeń z sortowaniem, filtrowaniem, wyszukiwaniem i paginacją
@@ -440,6 +440,23 @@ Co można zmieniać w tych wywołaniach:
 - numer w URL-u (`/1/` lub `/3/`) — ID zgłoszenia z tabeli `zgloszenia_czynszu` (musi mieć status `oczekujace`, inaczej zwróci `422`)
 - `komentarz` — opcjonalna notatka administratora (zapisuje się w zgłoszeniu; jeśli pominiesz to pole, zostanie oryginalny komentarz użytkownika)
 - `/zatwierdz` vs `/odrzuc` — pierwsze zmienia status na `zatwierdzone` i nadpisuje `aktualny_czynsz_m2` spółdzielni nową stawką; drugie ustawia `odrzucone` i nie rusza stawki spółdzielni
+
+15. **Przeliczanie modeli AI i statystyki admina (`#44`):**
+
+Dzięki temu przycisk „Przelicz modele” w panelu administratora łączy Laravela z Flaskiem na żywych ofertach z bazy, zapisuje wyliczone segmenty (`klastr_id` od `-1` do `2`) w tabeli `ogloszenia` i udostępnia gotowe statystyki pod wykresy w Reactcie.
+
+Endpointy:
+- `POST /api/admin/analiza/przelicz` — wysyła aktywne oferty z bazy do Flaska (`/api/ai/retrain-and-evaluate`), zapisuje `klastr_id` w PostgreSQL i odkłada raport metryk (`MAE`, `RMSE`, `Silhouette`, `FCM vs K-Means`, lista anomalii)
+- `GET /api/admin/analiza/statystyki` — zwraca aktualny rozkład segmentów z bazy, średnie ceny po osiedlach, wykryte anomalie (`klastr_id = -1`) oraz ostatni raport metryk
+
+Jak sprawdzić:
+- Podgląd statystyk można otworzyć od razu w przeglądarce:
+  - http://localhost:8000/api/admin/analiza/statystyki
+- Przeliczenie modeli i zapis segmentów w bazie (może potrwać kilka sekund):
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/admin/analiza/przelicz -H "Accept: application/json"
+```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
