@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'ai' => [
+        'url' => env('AI_SERVICE_URL', 'http://python:5000'),
+    ],
+
 ];

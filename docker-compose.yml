@@ -24,12 +24,14 @@ services:
       - "8000:8000"
     volumes:
       - ./laravel:/var/www/html
+    environment:
+      AI_SERVICE_URL: http://python:5000
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy
-    command: sh -c "if [ -f vendor/autoload.php ] && [ -f .env ]; then php artisan migrate --force && php artisan db:seed --force; fi && php artisan serve --host=0.0.0.0 --port=8000"
+    command: sh -c "if [ -f vendor/autoload.php ] && [ -f .env ]; then php artisan migrate --force && php artisan db:seed --force && ([ -L public/storage ] || php artisan storage:link); fi && php artisan serve --host=0.0.0.0 --port=8000"
 
   python:
     build: ./python

@@ -21,3 +21,4 @@ kamil -> zadania #26 i #28: klasteryzacja K-Means (k=3, StandardScaler, centroid
 dominik -> #84- porownanie FCM vs K-Means, retrain-and-evaluate, readme
 dominik -> #35 CRUD spoldzielnie, relacja z osiedlami i /api/spoldzielnie/{id}/zgloszenia, testy, readme
 dominik -> #43 obsluga zgloszen czynszu (SFWP, daty od-do, zatwierdz/odrzuc), testy, readme
+dominik -> AI_SERVICE_URL, storage link w docker-compose i pgsql w .env.example
