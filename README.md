@@ -406,6 +406,41 @@ Co można zmieniać w polach JSON:
 - `osiedla_ids` — lista ID osiedli obsługiwanych przez spółdzielnię (np. `[1,2]`); przy `PUT` podmienia przypisania na nową listę
 - numer na końcu URL-a (np. `/6` w `PUT`/`DELETE`) — ID spółdzielni, którą edytujesz albo usuwasz
 
+14. **Zgłoszenia czynszu — SFWP i zatwierdzanie (`#43`):**
+
+Przeglądanie zgłoszeń zmiany stawki czynszu oraz ich zatwierdzanie/odrzucanie przez administratora.
+
+Endpointy:
+- `GET /api/zgloszenia-czynszu` — lista zgłoszeń z sortowaniem, filtrowaniem, wyszukiwaniem i paginacją
+- `GET /api/zgloszenia-czynszu/{id}` — szczegóły jednego zgłoszenia
+- `POST /api/zgloszenia-czynszu/{id}/zatwierdz` — zmienia status na `zatwierdzone` i aktualizuje `aktualny_czynsz_m2` spółdzielni
+- `POST /api/zgloszenia-czynszu/{id}/odrzuc` — zmienia status na `odrzucone` (stawka spółdzielni bez zmian)
+
+Parametry do `GET /api/zgloszenia-czynszu`:
+- filtrowanie: `status` (`oczekujace` / `zatwierdzone` / `odrzucone`), `spoldzielnia_id`, `osiedle_id`, `data_od`, `data_do` (`YYYY-MM-DD`), `stawka_min`, `stawka_max`
+- wyszukiwanie: `q` (szuka w komentarzu, nazwie/skrócie spółdzielni i nazwisku użytkownika)
+- sortowanie i strony: `sort_by` (`data_zgloszenia`, `nowa_stawka`, `status`, `id`), `sort_dir` (`asc`/`desc`), `per_page`, `page`
+
+Jak sprawdzić:
+- Listę i filtry najprościej otworzyć w przeglądarce:
+  - http://localhost:8000/api/zgloszenia-czynszu
+  - http://localhost:8000/api/zgloszenia-czynszu?status=oczekujace&sort_by=nowa_stawka&sort_dir=asc
+  - http://localhost:8000/api/zgloszenia-czynszu?data_od=2026-12-01&data_do=2026-12-31&q=rsm
+- Zatwierdzenie lub odrzucenie zgłoszenia (uwaga: zmienia status w bazie, ponowne wywołanie zwróci `422`):
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/zgloszenia-czynszu/1/zatwierdz -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"komentarz\":\"Potwierdzone\"}'
+```
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/zgloszenia-czynszu/3/odrzuc -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"komentarz\":\"Bledna kwota\"}'
+```
+
+Co można zmieniać w tych wywołaniach:
+- numer w URL-u (`/1/` lub `/3/`) — ID zgłoszenia z tabeli `zgloszenia_czynszu` (musi mieć status `oczekujace`, inaczej zwróci `422`)
+- `komentarz` — opcjonalna notatka administratora (zapisuje się w zgłoszeniu; jeśli pominiesz to pole, zostanie oryginalny komentarz użytkownika)
+- `/zatwierdz` vs `/odrzuc` — pierwsze zmienia status na `zatwierdzone` i nadpisuje `aktualny_czynsz_m2` spółdzielni nową stawką; drugie ustawia `odrzucone` i nie rusza stawki spółdzielni
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):
