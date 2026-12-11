@@ -1,0 +1,548 @@
+openapi: 3.0.3
+info:
+  title: Analityk Rynku Nieruchomości API
+  version: 1.0.0
+  description: REST API projektu Analityk Rynku Nieruchomości (spółdzielnie, zgłoszenia czynszu, analiza AI).
+servers:
+  - url: http://localhost:8000/api
+    description: Lokalny Laravel (Docker)
+tags:
+  - name: Spoldzielnie
+    description: Spółdzielnie mieszkaniowe i ich zgłoszenia czynszu
+  - name: ZgloszeniaCzynszu
+    description: Lista zgłoszeń (SFWP, daty od-do) oraz zatwierdzanie i odrzucanie
+  - name: AnalizaAI
+    description: Przeliczanie modeli we Flasku i statystyki bazy
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+  schemas:
+    OsiedleShort:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nazwa:
+          type: string
+          example: Śródmieście
+    Spoldzielnia:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nazwa:
+          type: string
+          example: Rzeszowska Spółdzielnia Mieszkaniowa
+        skrot:
+          type: string
+          nullable: true
+          example: RSM
+        aktualny_czynsz_m2:
+          type: number
+          format: float
+          example: 9.8
+        strona_www:
+          type: string
+          nullable: true
+          example: https://www.rsm.rzeszow.pl
+        ogloszenia_count:
+          type: integer
+          example: 42
+        zgloszenia_czynszu_count:
+          type: integer
+          example: 1
+        osiedla:
+          type: array
+          items:
+            $ref: '#/components/schemas/OsiedleShort'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SpoldzielniaStoreRequest:
+      type: object
+      required:
+        - nazwa
+        - aktualny_czynsz_m2
+      properties:
+        nazwa:
+          type: string
+          maxLength: 150
+          example: Testowa Spółdzielnia Mieszkaniowa
+        skrot:
+          type: string
+          nullable: true
+          maxLength: 50
+          example: TSM
+        aktualny_czynsz_m2:
+          type: number
+          format: float
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 200
+          example: 9.9
+        strona_www:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 255
+          example: https://tsm.rzeszow.pl
+        osiedla_ids:
+          type: array
+          nullable: true
+          items:
+            type: integer
+          example: [1, 2]
+    SpoldzielniaUpdateRequest:
+      type: object
+      properties:
+        nazwa:
+          type: string
+          maxLength: 150
+          example: Testowa Spółdzielnia Po Zmianie
+        skrot:
+          type: string
+          nullable: true
+          maxLength: 50
+          example: TSM
+        aktualny_czynsz_m2:
+          type: number
+          format: float
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 200
+          example: 10.45
+        strona_www:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 255
+          example: https://tsm.rzeszow.pl
+        osiedla_ids:
+          type: array
+          nullable: true
+          items:
+            type: integer
+          example: [3]
+    ZgloszenieCzynszu:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        uzytkownik_id:
+          type: integer
+          example: 2
+        spoldzielnia_id:
+          type: integer
+          example: 1
+        osiedle_id:
+          type: integer
+          nullable: true
+          example: 2
+        nowa_stawka:
+          type: number
+          format: float
+          example: 10.35
+        status:
+          type: string
+          enum: [oczekujace, zatwierdzone, odrzucone]
+          example: oczekujace
+        komentarz:
+          type: string
+          nullable: true
+          example: Podwyżka stawki eksploatacyjnej od nowego kwartału.
+        data_zgloszenia:
+          type: string
+          format: date-time
+        uzytkownik:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            email:
+              type: string
+        spoldzielnia:
+          type: object
+          properties:
+            id:
+              type: integer
+            nazwa:
+              type: string
+            skrot:
+              type: string
+              nullable: true
+            aktualny_czynsz_m2:
+              type: number
+              format: float
+        osiedle:
+          $ref: '#/components/schemas/OsiedleShort'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ZgloszenieDecyzjaRequest:
+      type: object
+      properties:
+        komentarz:
+          type: string
+          nullable: true
+          maxLength: 500
+          example: Potwierdzone uchwałą spółdzielni.
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+          example: The given data was invalid.
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+paths:
+  /spoldzielnie:
+    get:
+      tags: [Spoldzielnie]
+      summary: Lista spółdzielni mieszkaniowych
+      responses:
+        '200':
+          description: Lista spółdzielni z przypisanymi osiedlami i licznikami
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Spoldzielnia'
+    post:
+      tags: [Spoldzielnie]
+      summary: Utworzenie nowej spółdzielni
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpoldzielniaStoreRequest'
+      responses:
+        '201':
+          description: Spółdzielnia utworzona
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Spoldzielnia'
+        '422':
+          description: Błąd walidacji danych
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /spoldzielnie/{spoldzielnia}:
+    parameters:
+      - name: spoldzielnia
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID spółdzielni
+    get:
+      tags: [Spoldzielnie]
+      summary: Szczegóły pojedynczej spółdzielni
+      responses:
+        '200':
+          description: Dane spółdzielni
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Spoldzielnia'
+        '404':
+          description: Nie znaleziono spółdzielni
+    put:
+      tags: [Spoldzielnie]
+      summary: Pełna lub częściowa aktualizacja spółdzielni
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpoldzielniaUpdateRequest'
+      responses:
+        '200':
+          description: Zaktualizowano spółdzielnię
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Spoldzielnia'
+        '404':
+          description: Nie znaleziono spółdzielni
+        '422':
+          description: Błąd walidacji
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+    patch:
+      tags: [Spoldzielnie]
+      summary: Częściowa aktualizacja spółdzielni
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpoldzielniaUpdateRequest'
+      responses:
+        '200':
+          description: Zaktualizowano spółdzielnię
+        '404':
+          description: Nie znaleziono spółdzielni
+        '422':
+          description: Błąd walidacji
+    delete:
+      tags: [Spoldzielnie]
+      summary: Usunięcie spółdzielni
+      responses:
+        '204':
+          description: Usunięto spółdzielnię
+        '404':
+          description: Nie znaleziono spółdzielni
+  /spoldzielnie/{spoldzielnia}/zgloszenia:
+    parameters:
+      - name: spoldzielnia
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID spółdzielni
+    get:
+      tags: [Spoldzielnie]
+      summary: Zgłoszenia czynszu powiązane ze spółdzielnią (zasób zagnieżdżony)
+      responses:
+        '200':
+          description: Lista zgłoszeń czynszu danej spółdzielni
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ZgloszenieCzynszu'
+        '404':
+          description: Nie znaleziono spółdzielni
+  /zgloszenia-czynszu:
+    get:
+      tags: [ZgloszeniaCzynszu]
+      summary: Lista zgłoszeń czynszu z SFWP i zakresem dat od-do
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [oczekujace, zatwierdzone, odrzucone]
+        - name: spoldzielnia_id
+          in: query
+          schema:
+            type: integer
+        - name: osiedle_id
+          in: query
+          schema:
+            type: integer
+        - name: data_od
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Data początkowa (YYYY-MM-DD)
+        - name: data_do
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Data końcowa (YYYY-MM-DD, >= data_od)
+        - name: stawka_min
+          in: query
+          schema:
+            type: number
+            format: float
+            minimum: 0
+        - name: stawka_max
+          in: query
+          schema:
+            type: number
+            format: float
+            minimum: 0
+          description: Maksymalna stawka (>= stawka_min)
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description: Wyszukiwanie po komentarzu, nazwie/skrócie spółdzielni i użytkowniku
+        - name: szukaj
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description: Alias parametru q
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            enum: [data_zgloszenia, nowa_stawka, status, id]
+            default: data_zgloszenia
+        - name: sort_dir
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Stronicowana lista zgłoszeń czynszu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ZgloszenieCzynszu'
+                  links:
+                    type: object
+                  meta:
+                    type: object
+        '422':
+          description: Błąd walidacji parametrów zapytania
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /zgloszenia-czynszu/{zgloszenieCzynszu}:
+    parameters:
+      - name: zgloszenieCzynszu
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID zgłoszenia czynszu
+    get:
+      tags: [ZgloszeniaCzynszu]
+      summary: Szczegóły zgłoszenia czynszu
+      responses:
+        '200':
+          description: Dane zgłoszenia
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ZgloszenieCzynszu'
+        '404':
+          description: Nie znaleziono zgłoszenia
+  /zgloszenia-czynszu/{zgloszenieCzynszu}/zatwierdz:
+    parameters:
+      - name: zgloszenieCzynszu
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID zgłoszenia czynszu
+    post:
+      tags: [ZgloszeniaCzynszu]
+      summary: Zatwierdzenie zgłoszenia i aktualizacja stawki spółdzielni
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZgloszenieDecyzjaRequest'
+      responses:
+        '200':
+          description: Zgłoszenie zatwierdzone, stawka spółdzielni zaktualizowana
+        '404':
+          description: Nie znaleziono zgłoszenia
+        '422':
+          description: Zgłoszenie zostało już wcześniej rozpatrzone lub błąd walidacji
+  /zgloszenia-czynszu/{zgloszenieCzynszu}/odrzuc:
+    parameters:
+      - name: zgloszenieCzynszu
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID zgłoszenia czynszu
+    post:
+      tags: [ZgloszeniaCzynszu]
+      summary: Odrzucenie zgłoszenia (stawka spółdzielni bez zmian)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZgloszenieDecyzjaRequest'
+      responses:
+        '200':
+          description: Zgłoszenie odrzucone
+        '404':
+          description: Nie znaleziono zgłoszenia
+        '422':
+          description: Zgłoszenie zostało już wcześniej rozpatrzone lub błąd walidacji
+  /admin/analiza/przelicz:
+    post:
+      tags: [AnalizaAI]
+      summary: Przeliczenie modeli regresji i klastrowania we Flasku oraz zapis klastr_id w bazie
+      responses:
+        '200':
+          description: Modele przeliczone, klastr_id zapisane w bazie, raport zapisany
+        '422':
+          description: Za mało aktywnych ofert (minimum 10)
+        '502':
+          description: Mikroserwis AI zwrócił błąd
+        '503':
+          description: Brak połączenia z mikroserwisem AI
+  /admin/analiza/statystyki:
+    get:
+      tags: [AnalizaAI]
+      summary: Statystyki segmentów i osiedli z bazy oraz ostatni raport metryk AI
+      responses:
+        '200':
+          description: Statystyki bazy i raport ostatniego przeliczenia (jeśli istnieje)
