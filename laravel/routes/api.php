@@ -1,23 +1,45 @@
 <?php
 
 use App\Http\Controllers\Api\AnalizaAiController;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\SpoldzielniaController;
 use App\Http\Controllers\Api\ZgloszenieCzynszuController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+Route::prefix('auth')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+});
 
-Route::apiResource('spoldzielnie', SpoldzielniaController::class)
-    ->parameters(['spoldzielnie' => 'spoldzielnia']);
+Route::apiResource('spoldzielnie', SpoldzielniaController::class)->only(['index', 'show']);
 Route::get('/spoldzielnie/{spoldzielnia}/zgloszenia', [SpoldzielniaController::class, 'zgloszenia']);
 
-Route::get('/zgloszenia-czynszu', [ZgloszenieCzynszuController::class, 'index']);
-Route::get('/zgloszenia-czynszu/{zgloszenieCzynszu}', [ZgloszenieCzynszuController::class, 'show']);
-Route::post('/zgloszenia-czynszu/{zgloszenieCzynszu}/zatwierdz', [ZgloszenieCzynszuController::class, 'zatwierdz']);
-Route::post('/zgloszenia-czynszu/{zgloszenieCzynszu}/odrzuc', [ZgloszenieCzynszuController::class, 'odrzuc']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/user', function (Request $request) {
+        return $request->user();
+    });
 
-Route::post('/admin/analiza/przelicz', [AnalizaAiController::class, 'przelicz']);
-Route::get('/admin/analiza/statystyki', [AnalizaAiController::class, 'statystyki']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    Route::prefix('auth/totp')->group(function () {
+        Route::post('/setup', [AuthController::class, 'setupTotp']);
+        Route::post('/enable', [AuthController::class, 'enableTotp']);
+        Route::post('/disable', [AuthController::class, 'disableTotp']);
+    });
+
+    Route::get('/zgloszenia-czynszu', [ZgloszenieCzynszuController::class, 'index']);
+    Route::get('/zgloszenia-czynszu/{zgloszenieCzynszu}', [ZgloszenieCzynszuController::class, 'show']);
+
+    Route::middleware('admin')->group(function () {
+        Route::post('/admin/analiza/przelicz', [AnalizaAiController::class, 'przelicz']);
+        Route::get('/admin/analiza/statystyki', [AnalizaAiController::class, 'statystyki']);
+
+        Route::apiResource('spoldzielnie', SpoldzielniaController::class)->except(['index', 'show']);
+
+        Route::post('/zgloszenia-czynszu/{zgloszenieCzynszu}/zatwierdz', [ZgloszenieCzynszuController::class, 'zatwierdz']);
+        Route::post('/zgloszenia-czynszu/{zgloszenieCzynszu}/odrzuc', [ZgloszenieCzynszuController::class, 'odrzuc']);
+    });
+});

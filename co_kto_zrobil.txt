@@ -24,3 +24,4 @@ dominik -> #43 obsluga zgloszen czynszu (SFWP, daty od-do, zatwierdz/odrzuc), te
 dominik -> AI_SERVICE_URL, storage link w docker-compose i pgsql w .env.example
 dominik -> #44 przeliczanie modeli AI i statystyki (/api/admin/analiza/przelicz, /statystyki)
 dominik -> #46 Swagger /documentation i yaml openapi dla spoldzielni, czynszu i analizy
+kamil -> #31 i #32: role (Admin/User), CRUD spoldzielni, zgloszenia czynszu, backend login i haslo 123456, middleware globalny auth:sanctum, middleware role 'admin' dla ról spoldzielni i analizy, frontend: formularz login (post/login) + przyciski "Zapisz się" oraz "Zaloguj się" na /auth/register, middleware z blokada dostepu do spoldzielni (tylko admin), testy

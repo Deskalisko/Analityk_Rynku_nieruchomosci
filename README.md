@@ -473,6 +473,27 @@ Jak sprawdzić:
   - `GET /zgloszenia-czynszu`
   - `GET /admin/analiza/statystyki`
 
+17. **Autoryzacja, role, reset hasła i TOTP 2FA (`#30`, `#31`, `#32`, `#33`):**
+
+Rejestracja i logowanie oparte na **Laravel Sanctum** (tokeny Bearer, hashowanie `bcrypt`), obsługa ról (`admin` / `user`), autoryzacja zasobów przez `Laravel Policies` (`OgloszeniePolicy`, `UlubionePolicy`), reset hasła niezalogowanego użytkownika oraz uwierzytelnianie dwuskładnikowe **TOTP** (Google Authenticator).
+
+Endpointy:
+- `POST /api/auth/register` — rejestracja nowego konta (`name`, `email`, `password`, `password_confirmation`)
+- `POST /api/auth/login` — logowanie (`email`, `password` oraz opcjonalnie `totp_code`, gdy 2FA jest aktywne)
+- `POST /api/auth/logout` — wylogowanie i unieważnienie bieżącego tokenu (wymaga `Bearer Token`)
+- `POST /api/auth/forgot-password` — wygenerowanie tokenu resetu hasła (`email`; w środowisku `local` token i link zapisują się w `storage/logs/laravel.log` oraz są zwracane jako `dev_token`)
+- `POST /api/auth/reset-password` — ustawienie nowego hasła (`email`, `token`, `password`, `password_confirmation`)
+- `POST /api/auth/totp/setup` — wygenerowanie sekretu TOTP oraz linku QR `otpauth://totp/...` (wymaga `Bearer Token`)
+- `POST /api/auth/totp/enable` — aktywacja 2FA po wpisaniu pierwszego 6-cyfrowego kodu z aplikacji (`code`, wymaga `Bearer Token`)
+- `POST /api/auth/totp/disable` — wyłączenie 2FA po potwierdzeniu kodem (`code`, wymaga `Bearer Token`)
+
+Jak sprawdzić:
+- Logowanie na konto startowe administratora lub użytkownika (zwraca `token` do nagłówka `Authorization: Bearer <token>`):
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/auth/login -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"email\":\"admin@analityk.pl\",\"password\":\"Admin123!\"}'
+```
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):
