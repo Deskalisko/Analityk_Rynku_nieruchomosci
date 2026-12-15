@@ -9,7 +9,7 @@ use App\Http\Controllers\Api\ZgloszenieCzynszuController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('auth')->group(function () {
+Route::prefix('auth')->middleware('throttle:10,1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
@@ -43,7 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/ogloszenia/{ogloszenie}/obrazek', [OgloszenieController::class, 'uploadObrazek']);
     Route::delete('/ogloszenia/{ogloszenie}/obrazek', [OgloszenieController::class, 'deleteObrazek']);
 
-    Route::prefix('auth/totp')->group(function () {
+    Route::prefix('auth/totp')->middleware('throttle:10,1')->group(function () {
         Route::post('/setup', [AuthController::class, 'setupTotp']);
         Route::post('/enable', [AuthController::class, 'enableTotp']);
         Route::post('/disable', [AuthController::class, 'disableTotp']);

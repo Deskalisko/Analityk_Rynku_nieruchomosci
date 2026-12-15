@@ -79,6 +79,18 @@ class ZgloszeniaCzynszuApiTest extends TestCase
         $this->postJson("/api/zgloszenia-czynszu/{$zgloszenieRsm->id}/odrzuc")
             ->assertForbidden();
 
+        // Inny zwykly uzytkownik nie moze podejrzec cudzego zgloszenia ani zobaczyc go na liscie (IDOR)
+        $innyUser = User::where('rola', 'user')->where('id', '!=', $zgloszenieRsm->uzytkownik_id)->firstOrFail();
+        Sanctum::actingAs($innyUser);
+
+        $this->getJson("/api/zgloszenia-czynszu/{$zgloszenieRsm->id}")
+            ->assertForbidden();
+
+        $listaInnego = $this->getJson('/api/zgloszenia-czynszu')->assertOk()->json('data');
+        foreach ($listaInnego as $wpis) {
+            $this->assertSame($innyUser->id, $wpis['uzytkownik_id']);
+        }
+
         $admin = User::where('rola', 'admin')->firstOrFail();
         Sanctum::actingAs($admin);
 

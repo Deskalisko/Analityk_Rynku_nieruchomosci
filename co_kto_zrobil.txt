@@ -24,12 +24,9 @@ dominik -> #43 obsluga zgloszen czynszu (SFWP, daty od-do, zatwierdz/odrzuc), te
 dominik -> AI_SERVICE_URL, storage link w docker-compose i pgsql w .env.example
 dominik -> #44 przeliczanie modeli AI i statystyki (/api/admin/analiza/przelicz, /statystyki)
 dominik -> #46 Swagger /documentation i yaml openapi dla spoldzielni, czynszu i analizy
-kamil -> #31 i #32: role (Admin/User), CRUD spoldzielni, zgloszenia czynszu, backend login i haslo 123456, middleware globalny auth:sanctum, middleware role 'admin' dla ról spoldzielni i analizy, frontend: formularz login (post/login) + przyciski "Zapisz się" oraz "Zaloguj się" na /auth/register, middleware z blokada dostepu do spoldzielni (tylko admin), testy
-
+kamil -> #31, #32, #332: role (Admin/User), CRUD spoldzielni, zgloszenia czynszu, backend login i haslo 123456, middleware globalny auth:sanctum, middleware role 'admin' dla ról spoldzielni i analizy, frontend: formularz login (post/login) + przyciski "Zapisz się" oraz "Zaloguj się" na /auth/register, middleware z blokada dostepu do spoldzielni (tylko admin), testy
 nikolas -> poprawki regresji po #31-#33: przywrocone relacje w User.php, parametr trasy spoldzielnia, wygasanie tokenu resetu hasla (Carbon 3), aktualizacja testow API pod auth/admin + AuthApiTest
-
 nikolas -> #85 CRUD osiedli (wraz z GeoJSON i relacja spoldzielnie) oraz zasob zagniezdzony /api/osiedla/{osiedle}/ogloszenia, testy i README
-
 nikolas -> #36 CRUD ogloszen (OgloszeniePolicy), backendowe SFWP (filtry, szukanie, sortowanie, paginacja), szczegoly z wektorem FCM, testy i README
-
 nikolas -> #37 dynamiczne obrazki ogloszen na backendzie (upload, walidacja MIME/rozmiaru, storage/public, podmiana, usuwanie i sprzatanie plikow), testy i README
+dominik -> poprawki- ukrycie nieaktywnych ogloszen, blokada IDOR zgloszen czynszu, throttle logowania/TOTP, walidacja http/https obrazkow, readme - tokeny

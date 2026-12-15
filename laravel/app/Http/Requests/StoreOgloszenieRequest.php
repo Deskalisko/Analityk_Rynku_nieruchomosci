@@ -28,7 +28,7 @@ class StoreOgloszenieRequest extends FormRequest
             'lon' => ['nullable', 'numeric', 'between:-180,180'],
             'obrazek' => $this->hasFile('obrazek')
                 ? ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']
-                : ['nullable', 'url', 'max:1000'],
+                : ['nullable', 'url:http,https', 'max:1000'],
             'aktywne' => ['sometimes', 'boolean'],
         ];
     }

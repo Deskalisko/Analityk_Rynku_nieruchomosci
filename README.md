@@ -366,36 +366,42 @@ docker exec analityk_python python ewaluacja.py
 Invoke-RestMethod -Uri http://localhost:5000/api/ai/retrain-and-evaluate -Method Post -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 4
 ```
 
+> **Jak zdobyć `TOKEN` / `TOKEN_ADMIN` do zapytań w punktach 13–20:**
+> Wyślij żądanie logowania (`admin@analityk.pl` / `Admin123!` daje `TOKEN_ADMIN`, a `user@analityk.pl` / `User123!` daje `TOKEN` zwykłego użytkownika) i skopiuj wartość pola `token` z odpowiedzi JSON (więcej o autoryzacji w punkcie 17):
+> ```powershell
+> curl.exe -X POST http://localhost:8000/api/auth/login -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"email\":\"admin@analityk.pl\",\"password\":\"Admin123!\"}'
+> ```
+
 13. **API spółdzielni (`#35`):**
 
 Dodawanie, edycja i usuwanie spółdzielni mieszkaniowych wraz z przypisywaniem osiedli (`osiedla_ids`) oraz podgląd zgłoszeń dla wybranej spółdzielni. Bez tego nie da się utrzymać aktualnych stawek bazowych czynszu w bazie.
 
 Endpointy:
-- `GET /api/spoldzielnie` — lista spółdzielni z osiedlami i liczbą ofert/zgłoszeń
-- `GET /api/spoldzielnie/{id}` — szczegóły jednej spółdzielni
-- `POST /api/spoldzielnie` — dodanie nowej spółdzielni (`nazwa` unikalna, `aktualny_czynsz_m2 > 0`)
-- `PUT /api/spoldzielnie/{id}` — edycja spółdzielni i jej osiedli
-- `DELETE /api/spoldzielnie/{id}` — usunięcie spółdzielni
-- `GET /api/spoldzielnie/{id}/zgloszenia` — zgłoszenia czynszu dla danej spółdzielni
+- `GET /api/spoldzielnie` — lista spółdzielni z osiedlami i liczbą ofert/zgłoszeń (publiczny)
+- `GET /api/spoldzielnie/{id}` — szczegóły jednej spółdzielni (publiczny)
+- `POST /api/spoldzielnie` — dodanie nowej spółdzielni (`admin`, wymaga `Bearer Token`, `nazwa` unikalna, `aktualny_czynsz_m2 > 0`)
+- `PUT /api/spoldzielnie/{id}` — edycja spółdzielni i jej osiedli (`admin`, wymaga `Bearer Token`)
+- `DELETE /api/spoldzielnie/{id}` — usunięcie spółdzielni (`admin`, wymaga `Bearer Token`)
+- `GET /api/spoldzielnie/{id}/zgloszenia` — zgłoszenia czynszu dla danej spółdzielni (publiczny)
 
 Jak sprawdzić:
 - Podgląd (`GET`) można otworzyć od razu w przeglądarce:
   - http://localhost:8000/api/spoldzielnie
   - http://localhost:8000/api/spoldzielnie/1/zgloszenia
-- Dodanie nowej spółdzielni (w odpowiedzi dostaniesz jej `id`, np. `6`):
+- Dodanie, edycja i usunięcie wymagają `TOKEN_ADMIN` uzyskanego z `POST /api/auth/login` (punkt 17):
 
 ```powershell
-curl.exe -X POST http://localhost:8000/api/spoldzielnie -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"nazwa\":\"Testowa SM\",\"skrot\":\"TSM\",\"aktualny_czynsz_m2\":9.90,\"osiedla_ids\":[1,2]}'
+curl.exe -X POST http://localhost:8000/api/spoldzielnie -H "Authorization: Bearer TOKEN_ADMIN" -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"nazwa\":\"Testowa SM\",\"skrot\":\"TSM\",\"aktualny_czynsz_m2\":9.90,\"osiedla_ids\":[1,2]}'
 ```
 
-- Edycja i usunięcie (podstaw `id` z odpowiedzi wyżej):
+- Edycja i usunięcie (podstaw `id` z odpowiedzi wyżej oraz `TOKEN_ADMIN`):
 
 ```powershell
-curl.exe -X PUT http://localhost:8000/api/spoldzielnie/6 -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"aktualny_czynsz_m2\":10.45,\"osiedla_ids\":[3]}'
+curl.exe -X PUT http://localhost:8000/api/spoldzielnie/6 -H "Authorization: Bearer TOKEN_ADMIN" -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"aktualny_czynsz_m2\":10.45,\"osiedla_ids\":[3]}'
 ```
 
 ```powershell
-curl.exe -X DELETE http://localhost:8000/api/spoldzielnie/6 -H "Accept: application/json"
+curl.exe -X DELETE http://localhost:8000/api/spoldzielnie/6 -H "Authorization: Bearer TOKEN_ADMIN" -H "Accept: application/json"
 ```
 
 Co można zmieniać w polach JSON:
@@ -411,29 +417,35 @@ Co można zmieniać w polach JSON:
 Przeglądanie zgłoszeń zmian czynszu (filtrowanie, wyszukiwanie, sortowanie, paginacja) oraz zatwierdzanie lub odrzucanie nowej stawki. Po zatwierdzeniu system aktualizuje `aktualny_czynsz_m2` wybranej spółdzielni.
 
 Endpointy:
-- `GET /api/zgloszenia-czynszu` — lista zgłoszeń z sortowaniem, filtrowaniem, wyszukiwaniem i paginacją
-- `GET /api/zgloszenia-czynszu/{id}` — szczegóły jednego zgłoszenia
-- `POST /api/zgloszenia-czynszu/{id}/zatwierdz` — zmienia status na `zatwierdzone` i aktualizuje `aktualny_czynsz_m2` spółdzielni
-- `POST /api/zgloszenia-czynszu/{id}/odrzuc` — zmienia status na `odrzucone` (stawka spółdzielni bez zmian)
+- `GET /api/zgloszenia-czynszu` — lista zgłoszeń z sortowaniem, filtrowaniem, wyszukiwaniem i paginacją (wymaga zalogowanego użytkownika — `Bearer Token`)
+- `GET /api/zgloszenia-czynszu/{id}` — szczegóły jednego zgłoszenia (wymaga `Bearer Token`)
+- `POST /api/zgloszenia-czynszu/{id}/zatwierdz` — zmienia status na `zatwierdzone` i aktualizuje `aktualny_czynsz_m2` spółdzielni (`admin`, wymaga `Bearer Token`)
+- `POST /api/zgloszenia-czynszu/{id}/odrzuc` — zmienia status na `odrzucone` (stawka spółdzielni bez zmian, `admin`, wymaga `Bearer Token`)
 
 Parametry do `GET /api/zgloszenia-czynszu`:
 - filtrowanie: `status` (`oczekujace` / `zatwierdzone` / `odrzucone`), `spoldzielnia_id`, `osiedle_id`, `data_od`, `data_do` (`YYYY-MM-DD`), `stawka_min`, `stawka_max`
 - wyszukiwanie: `q` (szuka w komentarzu, nazwie/skrócie spółdzielni i nazwisku użytkownika)
 - sortowanie i strony: `sort_by` (`data_zgloszenia`, `nowa_stawka`, `status`, `id`), `sort_dir` (`asc`/`desc`), `per_page`, `page`
 
-Jak sprawdzić:
-- Listę i filtry najprościej otworzyć w przeglądarce:
-  - http://localhost:8000/api/zgloszenia-czynszu
-  - http://localhost:8000/api/zgloszenia-czynszu?status=oczekujace&sort_by=nowa_stawka&sort_dir=asc
-  - http://localhost:8000/api/zgloszenia-czynszu?data_od=2026-12-01&data_do=2026-12-31&q=rsm
-- Zatwierdzenie lub odrzucenie zgłoszenia (uwaga: zmienia status w bazie, ponowne wywołanie zwróci `422`):
+Jak sprawdzić (podstaw `TOKEN` zalogowanego użytkownika lub `TOKEN_ADMIN` z `POST /api/auth/login`, bez tokena zwraca `401`):
+- Podgląd listy i filtrów w PowerShellu:
 
 ```powershell
-curl.exe -X POST http://localhost:8000/api/zgloszenia-czynszu/1/zatwierdz -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"komentarz\":\"Potwierdzone\"}'
+curl.exe -X GET "http://localhost:8000/api/zgloszenia-czynszu?status=oczekujace&sort_by=nowa_stawka&sort_dir=asc" -H "Authorization: Bearer TOKEN" -H "Accept: application/json"
 ```
 
 ```powershell
-curl.exe -X POST http://localhost:8000/api/zgloszenia-czynszu/3/odrzuc -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"komentarz\":\"Bledna kwota\"}'
+curl.exe -X GET "http://localhost:8000/api/zgloszenia-czynszu?data_od=2026-12-01&data_do=2026-12-31&q=rsm" -H "Authorization: Bearer TOKEN" -H "Accept: application/json"
+```
+
+- Zatwierdzenie lub odrzucenie zgłoszenia jako `admin` (uwaga: zmienia status w bazie, ponowne wywołanie zwróci `422`):
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/zgloszenia-czynszu/1/zatwierdz -H "Authorization: Bearer TOKEN_ADMIN" -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"komentarz\":\"Potwierdzone\"}'
+```
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/zgloszenia-czynszu/3/odrzuc -H "Authorization: Bearer TOKEN_ADMIN" -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"komentarz\":\"Bledna kwota\"}'
 ```
 
 Co można zmieniać w tych wywołaniach:
@@ -445,17 +457,21 @@ Co można zmieniać w tych wywołaniach:
 
 Łączy Laravela z Flaskiem na ofertach z bazy: przelicza modele na nowo, zapisuje segmenty (`klastr_id` od `-1` do `2`) w tabeli `ogloszenia` i zwraca statystyki pod wykresy w panelu admina.
 
-Endpointy:
+Endpointy (oba wymagają roli `admin` i `Bearer Token`):
 - `POST /api/admin/analiza/przelicz` — wysyła aktywne oferty z bazy do Flaska (`/api/ai/retrain-and-evaluate`), zapisuje `klastr_id` w PostgreSQL i odkłada raport metryk (`MAE`, `RMSE`, `Silhouette`, `FCM vs K-Means`, lista anomalii)
 - `GET /api/admin/analiza/statystyki` — zwraca aktualny rozkład segmentów z bazy, średnie ceny po osiedlach, wykryte anomalie (`klastr_id = -1`) oraz ostatni raport metryk
 
-Jak sprawdzić:
-- Podgląd statystyk można otworzyć od razu w przeglądarce:
-  - http://localhost:8000/api/admin/analiza/statystyki
+Jak sprawdzić (podstaw `TOKEN_ADMIN` z `POST /api/auth/login`, bez tokena zwraca `401`):
+- Podgląd statystyk w PowerShellu:
+
+```powershell
+curl.exe -X GET http://localhost:8000/api/admin/analiza/statystyki -H "Authorization: Bearer TOKEN_ADMIN" -H "Accept: application/json"
+```
+
 - Przeliczenie modeli i zapis segmentów w bazie (może potrwać kilka sekund):
 
 ```powershell
-curl.exe -X POST http://localhost:8000/api/admin/analiza/przelicz -H "Accept: application/json"
+curl.exe -X POST http://localhost:8000/api/admin/analiza/przelicz -H "Authorization: Bearer TOKEN_ADMIN" -H "Accept: application/json"
 ```
 
 16. **Dokumentacja API — Swagger UI (`#46`):**
@@ -468,10 +484,8 @@ Gdzie otworzyć:
 
 Jak sprawdzić:
 - Otwórz http://localhost:8000/api/documentation w przeglądarce.
-- Rozwiń wybrany endpoint, kliknij `Try it out` -> `Execute` i zobaczysz odpowiedź z bazy, np.:
-  - `GET /spoldzielnie`
-  - `GET /zgloszenia-czynszu`
-  - `GET /admin/analiza/statystyki`
+- Endpointy publiczne (`GET /spoldzielnie`, `GET /osiedla`, `GET /ogloszenia`) możesz wywołać od razu (`Try it out` -> `Execute`).
+- Dla endpointów chronionych (`GET /zgloszenia-czynszu`, `GET /admin/analiza/statystyki`, `POST/PUT/DELETE`) pobierz najpierw token z `POST /api/auth/login` i wpisz go w przycisk `Authorize` (`Bearer <token>`).
 
 17. **Autoryzacja, role, reset hasła i TOTP 2FA (`#30`, `#31`, `#32`, `#33`):**
 

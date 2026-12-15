@@ -133,6 +133,9 @@ class OgloszeniaApiTest extends TestCase
             ->assertJsonPath('data.fcm', null);
 
         $this->getJson('/api/ogloszenia/99999')->assertNotFound();
+
+        $ogloszenie->update(['aktywne' => false]);
+        $this->getJson("/api/ogloszenia/{$ogloszenie->id}")->assertNotFound();
     }
 
     public function test_crud_ogloszen_i_ochrona_idor_przez_policy(): void
@@ -179,15 +182,16 @@ class OgloszeniaApiTest extends TestCase
         $this->assertNotNull($created->lat);
         $this->assertNotNull($created->lon);
 
-        // Walidacja 422
+        // Walidacja 422 (w tym odrzucenie schematu innego niz http/https)
         $this->postJson('/api/ogloszenia', [
             'osiedle_id' => 999999,
             'tytul' => 'Ab',
             'cena' => -100,
             'metraz' => 0,
             'liczba_pokoi' => 0,
+            'obrazek' => 'ftp://example.com/test.jpg',
         ])->assertUnprocessable()
-            ->assertJsonValidationErrors(['osiedle_id', 'tytul', 'cena', 'metraz', 'liczba_pokoi']);
+            ->assertJsonValidationErrors(['osiedle_id', 'tytul', 'cena', 'metraz', 'liczba_pokoi', 'obrazek']);
 
         // User B nie moze edytowac ani usunac oferty Usera A (ochrona IDOR)
         Sanctum::actingAs($userB);
@@ -214,14 +218,24 @@ class OgloszeniaApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.total', 221);
 
-        // Po wylogowaniu/bez admina nieaktywne ogloszenie nie jest widoczne w ?wszystkie=1
+        // Po wylogowaniu/bez admina nieaktywne ogloszenie nie jest widoczne w ?wszystkie=1 ani bezposrednio w show()
         Sanctum::actingAs($userB);
         $this->getJson('/api/ogloszenia?wszystkie=1&per_page=100')
             ->assertOk()
             ->assertJsonPath('meta.total', 220);
 
+        Http::fake([
+            '*/api/ai/assign-cluster' => Http::response([], 503),
+        ]);
+        $this->getJson("/api/ogloszenia/{$createdId}")->assertNotFound();
+
+        // Wlasciciel i admin nadal moga podejrzec nieaktywne ogloszenie
+        Sanctum::actingAs($userA);
+        $this->getJson("/api/ogloszenia/{$createdId}")->assertOk();
+
         // Admin usuwa ogloszenie
         Sanctum::actingAs($admin);
+        $this->getJson("/api/ogloszenia/{$createdId}")->assertOk();
         $this->deleteJson("/api/ogloszenia/{$createdId}")->assertNoContent();
         $this->getJson("/api/ogloszenia/{$createdId}")->assertNotFound();
     }

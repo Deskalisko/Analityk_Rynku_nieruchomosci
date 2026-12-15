@@ -11,6 +11,7 @@ use App\Http\Resources\OgloszenieResource;
 use App\Models\Ogloszenie;
 use App\Models\Osiedle;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
@@ -118,8 +119,13 @@ class OgloszenieController extends Controller
         return OgloszenieResource::collection($paginator);
     }
 
-    public function show(Ogloszenie $ogloszenie): OgloszenieResource
+    public function show(Request $request, Ogloszenie $ogloszenie): OgloszenieResource
     {
+        $authUser = $request->user('sanctum');
+        if (! $ogloszenie->aktywne && ! $authUser?->isAdmin() && $authUser?->id !== $ogloszenie->uzytkownik_id) {
+            abort(404);
+        }
+
         $ogloszenie->load([
             'uzytkownik:id,name',
             'osiedle:id,nazwa,srednia_cena_m2,centrum_lat,centrum_lon',

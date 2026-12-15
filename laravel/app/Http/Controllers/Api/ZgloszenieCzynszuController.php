@@ -8,6 +8,7 @@ use App\Http\Requests\ZgloszenieDecyzjaRequest;
 use App\Http\Resources\ZgloszenieCzynszuResource;
 use App\Models\ZgloszenieCzynszu;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
@@ -17,12 +18,18 @@ class ZgloszenieCzynszuController extends Controller
     {
         $validated = $request->validated();
 
+        $authUser = $request->user();
+
         $query = ZgloszenieCzynszu::query()
             ->with([
                 'uzytkownik:id,name,email',
                 'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
                 'osiedle:id,nazwa',
             ]);
+
+        if (! $authUser->isAdmin()) {
+            $query->where('uzytkownik_id', $authUser->id);
+        }
 
         if (! empty($validated['status'])) {
             $query->where('status', $validated['status']);
@@ -81,8 +88,13 @@ class ZgloszenieCzynszuController extends Controller
         return ZgloszenieCzynszuResource::collection($paginator);
     }
 
-    public function show(ZgloszenieCzynszu $zgloszenieCzynszu): ZgloszenieCzynszuResource
+    public function show(Request $request, ZgloszenieCzynszu $zgloszenieCzynszu): ZgloszenieCzynszuResource
     {
+        $authUser = $request->user();
+        if (! $authUser->isAdmin() && $zgloszenieCzynszu->uzytkownik_id !== $authUser->id) {
+            abort(403, 'Brak dostępu do zgłoszenia innego użytkownika.');
+        }
+
         $zgloszenieCzynszu->load([
             'uzytkownik:id,name,email',
             'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',

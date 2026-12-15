@@ -28,7 +28,7 @@ class UpdateOgloszenieRequest extends FormRequest
             'lon' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
             'obrazek' => $this->hasFile('obrazek')
                 ? ['sometimes', 'nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']
-                : ['sometimes', 'nullable', 'url', 'max:1000'],
+                : ['sometimes', 'nullable', 'url:http,https', 'max:1000'],
             'usun_obrazek' => ['sometimes', 'boolean'],
             'aktywne' => ['sometimes', 'boolean'],
         ];
