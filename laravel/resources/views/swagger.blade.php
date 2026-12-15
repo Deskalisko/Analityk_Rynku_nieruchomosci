@@ -22,18 +22,25 @@
 <body>
     <div id="swagger-ui"></div>
     <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
     <script>
         window.onload = function () {
             window.ui = SwaggerUIBundle({
-                url: '/api/openapi.yaml',
+                urls: [
+                    { url: '/api/openapi/dominik.yaml', name: 'Dominik — Spółdzielnie, Czynsz, Analiza AI (#46)' },
+                    { url: '/api/openapi/kamil.yaml', name: 'Kamil — Auth, TOTP, Reset hasła, Użytkownicy (#87)' },
+                    { url: '/api/openapi/nikolas.yaml', name: 'Nikolas — Ogłoszenia, Osiedla, Wycena, Ulubione (#88)' }
+                ],
+                'urls.primaryName': 'Dominik — Spółdzielnie, Czynsz, Analiza AI (#46)',
                 dom_id: '#swagger-ui',
                 deepLinking: true,
                 docExpansion: 'list',
                 tryItOutEnabled: true,
                 presets: [
                     SwaggerUIBundle.presets.apis,
-                    SwaggerUIBundle.SwaggerUIStandalonePreset
-                ]
+                    SwaggerUIStandalonePreset
+                ],
+                layout: 'StandaloneLayout'
             });
         };
     </script>

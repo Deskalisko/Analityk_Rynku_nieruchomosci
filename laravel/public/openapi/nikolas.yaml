@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: Analityk Rynku Nieruchomości API — Nikolas (#88)
+  version: 1.0.0
+  description: Specyfikacja OpenAPI dla modułu Ogłoszenia, Osiedla, Wycena AI i Ulubione (do uzupełnienia w #88).
+servers:
+  - url: http://localhost:8000/api
+    description: Lokalny Laravel (Docker)
+tags:
+  - name: Ogloszenia
+    description: Katalog ogłoszeń, SFWP, CRUD i upload obrazków
+  - name: Osiedla
+    description: Osiedla Rzeszowa i zasób zagnieżdżony ogłoszeń
+  - name: Wycena
+    description: Kalkulator wyceny AI dla gościa
+  - name: Ulubione
+    description: Lista ulubionych ofert użytkownika
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+paths: {}

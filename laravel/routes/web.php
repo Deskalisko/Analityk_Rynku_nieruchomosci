@@ -8,11 +8,11 @@ Route::get('/', function () {
 
 Route::view('/api/documentation', 'swagger');
 
-Route::get('/api/openapi.yaml', function () {
-    $path = public_path('openapi.yaml');
+Route::get('/api/openapi/{spec}.yaml', function (string $spec) {
+    $path = public_path("openapi/{$spec}.yaml");
     abort_unless(file_exists($path), 404);
 
     return response(file_get_contents($path), 200, [
         'Content-Type' => 'application/yaml; charset=utf-8',
     ]);
-});
+})->where('spec', '[a-z0-9_-]+');

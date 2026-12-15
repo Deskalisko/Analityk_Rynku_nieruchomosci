@@ -13,12 +13,15 @@ class SwaggerDocumentationTest extends TestCase
         $response->assertOk()
             ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
             ->assertSee('swagger-ui', false)
-            ->assertSee('/api/openapi.yaml', false);
+            ->assertSee('swagger-ui-standalone-preset.js', false)
+            ->assertSee('/api/openapi/dominik.yaml', false)
+            ->assertSee('/api/openapi/kamil.yaml', false)
+            ->assertSee('/api/openapi/nikolas.yaml', false);
     }
 
     public function test_openapi_yaml_zwraca_specyfikacje_z_endpointami(): void
     {
-        $response = $this->get('/api/openapi.yaml');
+        $response = $this->get('/api/openapi/dominik.yaml');
 
         $response->assertOk()
             ->assertSee('openapi: 3.0.3', false)
@@ -29,5 +32,16 @@ class SwaggerDocumentationTest extends TestCase
             ->assertSee('/zgloszenia-czynszu/{zgloszenieCzynszu}/odrzuc:', false)
             ->assertSee('/admin/analiza/przelicz:', false)
             ->assertSee('/admin/analiza/statystyki:', false);
+
+        $this->get('/api/openapi/kamil.yaml')
+            ->assertOk()
+            ->assertSee('openapi: 3.0.3', false);
+
+        $this->get('/api/openapi/nikolas.yaml')
+            ->assertOk()
+            ->assertSee('openapi: 3.0.3', false);
+
+        $this->get('/api/openapi/nieistniejacy.yaml')
+            ->assertNotFound();
     }
 }

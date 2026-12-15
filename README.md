@@ -292,14 +292,17 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    - **Jak to działa:** DBSCAN grupuje mieszkania leżące blisko siebie pod względem metrażu, ceny, liczby pokoi, czynszu i ceny za m². Na naszych `220` ofertach znajduje `4` gęste grupy (kawalerki `21` szt., 2-pok. `75` szt., 3-pok. `83` szt., 4-pok. `27` szt.), a `14` odstających cenowo lokali oznacza jako anomalie z etykietą `-1`. Wynik zapisuje w `python/models/dbscan_model.joblib`.
    - **Co oznaczają parametry:** `eps=0.80` to maksymalna odległość między sąsiednimi mieszkaniami (po standaryzacji), a `min_samples=5` to minimalna liczba lokali potrzebna do utworzenia grupy. Gdy wpiszesz w komendzie puste `{}`, Flask użyje domyślnych ustawień i policzy wszystko na ofertach z bazy PostgreSQL. Możesz też podać własne wartości, np. `{"eps": 0.9, "min_samples": 4}`.
    - **Trening w terminalu (wypisuje klastry, top anomalii `-1` oraz tabelę siatki `eps`/`min_samples`):**
+
    ```powershell
    docker exec analityk_python python klastrowanie_dbscan.py
    ```
 
    - **PowerShell (trening DBSCAN przez API Flaska):**
+
    ```powershell
    Invoke-RestMethod -Uri http://localhost:5000/api/ai/train-dbscan -Method Post -ContentType "application/json" -Body "{}" | ConvertTo-Json -Depth 5
    ```
+
 10. **Przetestuj przypisywanie klastra dla nowej oferty (`#83` — `POST /api/ai/assign-cluster`):**
 
 - **Jak liczymy Silhouette Score (`0.3974`):** anomalie (`-1`) to pojedyncze skrajne oferty rozrzucone po rynku, więc przy ocenie spójności grup najpierw je pomijamy i liczymy wynik dla `206` zwykłych mieszkań w `4` klastrach.
@@ -368,6 +371,7 @@ Invoke-RestMethod -Uri http://localhost:5000/api/ai/retrain-and-evaluate -Method
 
 > **Jak zdobyć `TOKEN` / `TOKEN_ADMIN` do zapytań w punktach 13–20:**
 > Wyślij żądanie logowania (`admin@analityk.pl` / `Admin123!` daje `TOKEN_ADMIN`, a `user@analityk.pl` / `User123!` daje `TOKEN` zwykłego użytkownika) i skopiuj wartość pola `token` z odpowiedzi JSON (więcej o autoryzacji w punkcie 17):
+>
 > ```powershell
 > curl.exe -X POST http://localhost:8000/api/auth/login -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"email\":\"admin@analityk.pl\",\"password\":\"Admin123!\"}'
 > ```
@@ -377,6 +381,7 @@ Invoke-RestMethod -Uri http://localhost:5000/api/ai/retrain-and-evaluate -Method
 Dodawanie, edycja i usuwanie spółdzielni mieszkaniowych wraz z przypisywaniem osiedli (`osiedla_ids`) oraz podgląd zgłoszeń dla wybranej spółdzielni. Bez tego nie da się utrzymać aktualnych stawek bazowych czynszu w bazie.
 
 Endpointy:
+
 - `GET /api/spoldzielnie` — lista spółdzielni z osiedlami i liczbą ofert/zgłoszeń (publiczny)
 - `GET /api/spoldzielnie/{id}` — szczegóły jednej spółdzielni (publiczny)
 - `POST /api/spoldzielnie` — dodanie nowej spółdzielni (`admin`, wymaga `Bearer Token`, `nazwa` unikalna, `aktualny_czynsz_m2 > 0`)
@@ -385,6 +390,7 @@ Endpointy:
 - `GET /api/spoldzielnie/{id}/zgloszenia` — zgłoszenia czynszu dla danej spółdzielni (publiczny)
 
 Jak sprawdzić:
+
 - Podgląd (`GET`) można otworzyć od razu w przeglądarce:
   - http://localhost:8000/api/spoldzielnie
   - http://localhost:8000/api/spoldzielnie/1/zgloszenia
@@ -405,6 +411,7 @@ curl.exe -X DELETE http://localhost:8000/api/spoldzielnie/6 -H "Authorization: B
 ```
 
 Co można zmieniać w polach JSON:
+
 - `nazwa` — pełna nazwa spółdzielni (musi być unikalna; duplikat zwróci `422`)
 - `skrot` — opcjonalny skrót (np. `TSM`, `RSM`)
 - `aktualny_czynsz_m2` — stawka czynszu w zł za m² (musi być `> 0`; na jej podstawie system wykrywa zmiany czynszu)
@@ -417,17 +424,20 @@ Co można zmieniać w polach JSON:
 Przeglądanie zgłoszeń zmian czynszu (filtrowanie, wyszukiwanie, sortowanie, paginacja) oraz zatwierdzanie lub odrzucanie nowej stawki. Po zatwierdzeniu system aktualizuje `aktualny_czynsz_m2` wybranej spółdzielni.
 
 Endpointy:
+
 - `GET /api/zgloszenia-czynszu` — lista zgłoszeń z sortowaniem, filtrowaniem, wyszukiwaniem i paginacją (wymaga zalogowanego użytkownika — `Bearer Token`)
 - `GET /api/zgloszenia-czynszu/{id}` — szczegóły jednego zgłoszenia (wymaga `Bearer Token`)
 - `POST /api/zgloszenia-czynszu/{id}/zatwierdz` — zmienia status na `zatwierdzone` i aktualizuje `aktualny_czynsz_m2` spółdzielni (`admin`, wymaga `Bearer Token`)
 - `POST /api/zgloszenia-czynszu/{id}/odrzuc` — zmienia status na `odrzucone` (stawka spółdzielni bez zmian, `admin`, wymaga `Bearer Token`)
 
 Parametry do `GET /api/zgloszenia-czynszu`:
+
 - filtrowanie: `status` (`oczekujace` / `zatwierdzone` / `odrzucone`), `spoldzielnia_id`, `osiedle_id`, `data_od`, `data_do` (`YYYY-MM-DD`), `stawka_min`, `stawka_max`
 - wyszukiwanie: `q` (szuka w komentarzu, nazwie/skrócie spółdzielni i nazwisku użytkownika)
 - sortowanie i strony: `sort_by` (`data_zgloszenia`, `nowa_stawka`, `status`, `id`), `sort_dir` (`asc`/`desc`), `per_page`, `page`
 
 Jak sprawdzić (podstaw `TOKEN` zalogowanego użytkownika lub `TOKEN_ADMIN` z `POST /api/auth/login`, bez tokena zwraca `401`):
+
 - Podgląd listy i filtrów w PowerShellu:
 
 ```powershell
@@ -449,6 +459,7 @@ curl.exe -X POST http://localhost:8000/api/zgloszenia-czynszu/3/odrzuc -H "Autho
 ```
 
 Co można zmieniać w tych wywołaniach:
+
 - numer w URL-u (`/1/` lub `/3/`) — ID zgłoszenia z tabeli `zgloszenia_czynszu` (musi mieć status `oczekujace`, inaczej zwróci `422`)
 - `komentarz` — opcjonalna notatka administratora (zapisuje się w zgłoszeniu; jeśli pominiesz to pole, zostanie oryginalny komentarz użytkownika)
 - `/zatwierdz` vs `/odrzuc` — pierwsze zmienia status na `zatwierdzone` i nadpisuje `aktualny_czynsz_m2` spółdzielni nową stawką; drugie ustawia `odrzucone` i nie rusza stawki spółdzielni
@@ -458,10 +469,12 @@ Co można zmieniać w tych wywołaniach:
 Łączy Laravela z Flaskiem na ofertach z bazy: przelicza modele na nowo, zapisuje segmenty (`klastr_id` od `-1` do `2`) w tabeli `ogloszenia` i zwraca statystyki pod wykresy w panelu admina.
 
 Endpointy (oba wymagają roli `admin` i `Bearer Token`):
+
 - `POST /api/admin/analiza/przelicz` — wysyła aktywne oferty z bazy do Flaska (`/api/ai/retrain-and-evaluate`), zapisuje `klastr_id` w PostgreSQL i odkłada raport metryk (`MAE`, `RMSE`, `Silhouette`, `FCM vs K-Means`, lista anomalii)
 - `GET /api/admin/analiza/statystyki` — zwraca aktualny rozkład segmentów z bazy, średnie ceny po osiedlach, wykryte anomalie (`klastr_id = -1`) oraz ostatni raport metryk
 
 Jak sprawdzić (podstaw `TOKEN_ADMIN` z `POST /api/auth/login`, bez tokena zwraca `401`):
+
 - Podgląd statystyk w PowerShellu:
 
 ```powershell
@@ -479,10 +492,15 @@ curl.exe -X POST http://localhost:8000/api/admin/analiza/przelicz -H "Authorizat
 Interaktywna dokumentacja backendu w przeglądarce (wymóg na AI2), żeby można było sprawdzić endpointy bez uruchamiania Reacta i bez pisania komend w terminalu.
 
 Gdzie otworzyć:
-- Swagger UI: http://localhost:8000/api/documentation
-- Surowy plik OpenAPI YAML: http://localhost:8000/api/openapi.yaml
+
+- Swagger UI (z przełącznikiem definicji w górnym pasku): http://localhost:8000/api/documentation
+- Pliki OpenAPI YAML per osoba:
+  - Dominik (`#46`): http://localhost:8000/api/openapi/dominik.yaml (`laravel/public/openapi/dominik.yaml`)
+  - Kamil (`#87`): http://localhost:8000/api/openapi/kamil.yaml (`laravel/public/openapi/kamil.yaml`)
+  - Nikolas (`#88`): http://localhost:8000/api/openapi/nikolas.yaml (`laravel/public/openapi/nikolas.yaml`)
 
 Jak sprawdzić:
+
 - Otwórz http://localhost:8000/api/documentation w przeglądarce.
 - Endpointy publiczne (`GET /spoldzielnie`, `GET /osiedla`, `GET /ogloszenia`) możesz wywołać od razu (`Try it out` -> `Execute`).
 - Dla endpointów chronionych (`GET /zgloszenia-czynszu`, `GET /admin/analiza/statystyki`, `POST/PUT/DELETE`) pobierz najpierw token z `POST /api/auth/login` i wpisz go w przycisk `Authorize` (`Bearer <token>`).
@@ -492,6 +510,7 @@ Jak sprawdzić:
 Rejestracja i logowanie oparte na **Laravel Sanctum** (tokeny Bearer, hashowanie `bcrypt`), obsługa ról (`admin` / `user`), autoryzacja zasobów przez `Laravel Policies` (`OgloszeniePolicy`, `UlubionePolicy`), reset hasła niezalogowanego użytkownika oraz uwierzytelnianie dwuskładnikowe **TOTP** (Google Authenticator).
 
 Endpointy:
+
 - `POST /api/auth/register` — rejestracja nowego konta (`name`, `email`, `password`, `password_confirmation`)
 - `POST /api/auth/login` — logowanie (`email`, `password` oraz opcjonalnie `totp_code`, gdy 2FA jest aktywne)
 - `POST /api/auth/logout` — wylogowanie i unieważnienie bieżącego tokenu (wymaga `Bearer Token`)
@@ -502,6 +521,7 @@ Endpointy:
 - `POST /api/auth/totp/disable` — wyłączenie 2FA po potwierdzeniu kodem (`code`, wymaga `Bearer Token`)
 
 Jak sprawdzić:
+
 - Logowanie na konto startowe administratora lub użytkownika (zwraca `token` do nagłówka `Authorization: Bearer <token>`):
 
 ```powershell
@@ -513,6 +533,7 @@ curl.exe -X POST http://localhost:8000/api/auth/login -H "Content-Type: applicat
 Przeglądanie osiedli Rzeszowa (wraz z obrysem GeoJSON i przypisanymi spółdzielniami), pobieranie aktywnych ogłoszeń z wybranego osiedla oraz CRUD osiedli dla administratora (`Bearer Token`).
 
 Endpointy:
+
 - `GET /api/osiedla` — lista wszystkich osiedli z obrysami GeoJSON, spółdzielniami i liczbą ofert
 - `GET /api/osiedla/{osiedle}` — szczegóły jednego osiedla
 - `GET /api/osiedla/{osiedle}/ogloszenia` — aktywne ogłoszenia przypisane do danego osiedla (paginacja `per_page`)
@@ -521,6 +542,7 @@ Endpointy:
 - `DELETE /api/osiedla/{osiedle}` — usunięcie osiedla (`admin`)
 
 Jak sprawdzić:
+
 - Podgląd (`GET`) można otworzyć od razu w przeglądarce:
   - http://localhost:8000/api/osiedla
   - http://localhost:8000/api/osiedla/1
@@ -531,6 +553,7 @@ Jak sprawdzić:
 Publiczny katalog ogłoszeń z backendowym **SFWP** (sortowanie, filtrowanie, wyszukiwanie, paginacja), szczegółami oferty wzbogaconymi o wektor przynależności **FCM** z Flaska oraz CRUD chroniony przez `auth:sanctum` i `OgloszeniePolicy` (ochrona przed IDOR).
 
 Endpointy:
+
 - `GET /api/ogloszenia` — lista aktywnych ofert z SFWP (`cena_min`, `cena_max`, `metraz_min`, `metraz_max`, `liczba_pokoi`, `liczba_pokoi_min`, `liczba_pokoi_max`, `osiedle_id`, `spoldzielnia_id`, `klastr_id`, `q`, `sort_by`, `sort_dir`, `per_page`, `page`)
 - `GET /api/ogloszenia/{ogloszenie}` — szczegóły oferty wraz z obiektem `fcm` (przynależności procentowe z `/api/ai/assign-cluster`, z bezpiecznym fallbackiem `null`)
 - `POST /api/ogloszenia` — dodanie nowego ogłoszenia (wymaga `Bearer Token`)
@@ -538,6 +561,7 @@ Endpointy:
 - `DELETE /api/ogloszenia/{ogloszenie}` — usunięcie własnego ogłoszenia lub dowolnego jako `admin` (`Bearer Token`)
 
 Jak sprawdzić:
+
 - Podgląd (`GET`) można otworzyć od razu w przeglądarce:
   - http://localhost:8000/api/ogloszenia
   - http://localhost:8000/api/ogloszenia?osiedle_id=1&sort_by=cena&sort_dir=asc&per_page=5
@@ -548,6 +572,7 @@ Jak sprawdzić:
 Upload, walidacja (`jpg`, `jpeg`, `png`, `webp`, max `2 MB`), zapis na dysku backendu (`storage/app/public/ogloszenia`), zwracanie pełnego adresu `obrazek_url` w `OgloszenieResource` oraz bezpieczna podmiana i usuwanie plików przez właściciela lub `admin`.
 
 Endpointy:
+
 - `POST /api/ogloszenia` — obsługuje także pole plikowe `obrazek` w `multipart/form-data` (albo zewnętrzny `url`)
 - `POST /api/ogloszenia/{ogloszenie}/obrazek` — wgranie lub podmiana zdjęcia oferty (`Bearer Token`, pole `obrazek`)
 - `DELETE /api/ogloszenia/{ogloszenie}/obrazek` — usunięcie zdjęcia z oferty i z dysku (`Bearer Token`)
@@ -563,6 +588,7 @@ curl.exe -X POST http://localhost:8000/api/ogloszenia/1/obrazek -H "Authorizatio
 Przy dodawaniu (`POST /api/ogloszenia`) lub edycji (`PUT /api/ogloszenia/{id}`) oferty ze wskazaną spółdzielnią i czynszem backend wylicza `czynsz / metraz` i porównuje z `spoldzielnie.aktualny_czynsz_m2`. Przy różnicy `>= 0.05 zl/m2` tworzy oczekujący rekord w `zgloszenia_czynszu` i zwraca sekcję `zgloszenie_czynszu` w odpowiedzi JSON.
 
 Jak sprawdzić krok po kroku:
+
 - **Krok 1 (Przed):** sprawdź aktualne stawki spółdzielni, istniejące zgłoszenia oraz wybierz dowolną ofertę przypisaną do użytkownika `user@analityk.pl` (`uzytkownik_id = 2`, tylko potrzebne kolumny):
 
 ```powershell
