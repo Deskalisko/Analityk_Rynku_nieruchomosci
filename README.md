@@ -529,6 +529,21 @@ Jak sprawdzić:
   - http://localhost:8000/api/ogloszenia?osiedle_id=1&sort_by=cena&sort_dir=asc&per_page=5
   - http://localhost:8000/api/ogloszenia/1
 
+20. **Dynamiczne obrazki ogłoszeń (`#37`):**
+
+Upload, walidacja (`jpg`, `jpeg`, `png`, `webp`, max `2 MB`), zapis na dysku backendu (`storage/app/public/ogloszenia`), zwracanie pełnego adresu `obrazek_url` w `OgloszenieResource` oraz bezpieczna podmiana i usuwanie plików przez właściciela lub `admin`.
+
+Endpointy:
+- `POST /api/ogloszenia` — obsługuje także pole plikowe `obrazek` w `multipart/form-data` (albo zewnętrzny `url`)
+- `POST /api/ogloszenia/{ogloszenie}/obrazek` — wgranie lub podmiana zdjęcia oferty (`Bearer Token`, pole `obrazek`)
+- `DELETE /api/ogloszenia/{ogloszenie}/obrazek` — usunięcie zdjęcia z oferty i z dysku (`Bearer Token`)
+
+Jak sprawdzić (podstaw `TOKEN` z logowania oraz `ID` własnej oferty):
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/ogloszenia/1/obrazek -H "Authorization: Bearer TOKEN" -H "Accept: application/json" -F "obrazek=@sciezka_do_pliku.jpg"
+```
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

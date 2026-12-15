@@ -31,3 +31,5 @@ nikolas -> poprawki regresji po #31-#33: przywrocone relacje w User.php, paramet
 nikolas -> #85 CRUD osiedli (wraz z GeoJSON i relacja spoldzielnie) oraz zasob zagniezdzony /api/osiedla/{osiedle}/ogloszenia, testy i README
 
 nikolas -> #36 CRUD ogloszen (OgloszeniePolicy), backendowe SFWP (filtry, szukanie, sortowanie, paginacja), szczegoly z wektorem FCM, testy i README
+
+nikolas -> #37 dynamiczne obrazki ogloszen na backendzie (upload, walidacja MIME/rozmiaru, storage/public, podmiana, usuwanie i sprzatanie plikow), testy i README

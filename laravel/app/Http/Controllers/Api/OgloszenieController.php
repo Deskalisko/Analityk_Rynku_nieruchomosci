@@ -6,14 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\OgloszenieIndexRequest;
 use App\Http\Requests\StoreOgloszenieRequest;
 use App\Http\Requests\UpdateOgloszenieRequest;
+use App\Http\Requests\UploadOgloszenieObrazekRequest;
 use App\Http\Resources\OgloszenieResource;
 use App\Models\Ogloszenie;
 use App\Models\Osiedle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 class OgloszenieController extends Controller
 {
@@ -140,6 +144,10 @@ class OgloszenieController extends Controller
             'aktywne' => $validated['aktywne'] ?? true,
         ];
 
+        if ($request->hasFile('obrazek')) {
+            $dane['obrazek'] = $this->zapiszObrazek($request->file('obrazek'));
+        }
+
         $ogloszenie = Ogloszenie::create($dane);
         $ogloszenie->load([
             'uzytkownik:id,name',
@@ -157,9 +165,24 @@ class OgloszenieController extends Controller
         Gate::authorize('update', $ogloszenie);
 
         $validated = $request->validated();
-        unset($validated['uzytkownik_id']);
+        $staryObrazek = $ogloszenie->obrazek;
+        $dane = Arr::except($validated, ['uzytkownik_id', 'usun_obrazek']);
 
-        $ogloszenie->update($validated);
+        if ($request->hasFile('obrazek')) {
+            $dane['obrazek'] = $this->zapiszObrazek($request->file('obrazek'));
+            $ogloszenie->update($dane);
+            $this->usunLokalnyObrazek($staryObrazek);
+        } elseif ($request->boolean('usun_obrazek') || (array_key_exists('obrazek', $dane) && $dane['obrazek'] === null)) {
+            $dane['obrazek'] = null;
+            $ogloszenie->update($dane);
+            $this->usunLokalnyObrazek($staryObrazek);
+        } else {
+            $ogloszenie->update($dane);
+            if (array_key_exists('obrazek', $dane) && $dane['obrazek'] !== $staryObrazek) {
+                $this->usunLokalnyObrazek($staryObrazek);
+            }
+        }
+
         $ogloszenie->load([
             'uzytkownik:id,name',
             'osiedle:id,nazwa,srednia_cena_m2',
@@ -173,9 +196,73 @@ class OgloszenieController extends Controller
     {
         Gate::authorize('delete', $ogloszenie);
 
+        $staryObrazek = $ogloszenie->obrazek;
         $ogloszenie->delete();
+        $this->usunLokalnyObrazek($staryObrazek);
 
         return response()->noContent();
+    }
+
+    public function uploadObrazek(UploadOgloszenieObrazekRequest $request, Ogloszenie $ogloszenie): JsonResponse
+    {
+        Gate::authorize('update', $ogloszenie);
+
+        $staryObrazek = $ogloszenie->obrazek;
+        $nowaSciezka = $this->zapiszObrazek($request->file('obrazek'));
+
+        $ogloszenie->update(['obrazek' => $nowaSciezka]);
+        $this->usunLokalnyObrazek($staryObrazek);
+
+        $ogloszenie->load([
+            'uzytkownik:id,name',
+            'osiedle:id,nazwa,srednia_cena_m2',
+            'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
+        ]);
+
+        return response()->json([
+            'message' => 'Obrazek ogłoszenia został zapisany.',
+            'obrazek' => $ogloszenie->obrazek,
+            'obrazek_url' => Storage::disk('public')->url($ogloszenie->obrazek),
+            'data' => new OgloszenieResource($ogloszenie),
+        ]);
+    }
+
+    public function deleteObrazek(Ogloszenie $ogloszenie): JsonResponse
+    {
+        Gate::authorize('update', $ogloszenie);
+
+        $staryObrazek = $ogloszenie->obrazek;
+        $ogloszenie->update(['obrazek' => null]);
+        $this->usunLokalnyObrazek($staryObrazek);
+
+        $ogloszenie->load([
+            'uzytkownik:id,name',
+            'osiedle:id,nazwa,srednia_cena_m2',
+            'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
+        ]);
+
+        return response()->json([
+            'message' => 'Obrazek ogłoszenia został usunięty.',
+            'data' => new OgloszenieResource($ogloszenie),
+        ]);
+    }
+
+    private function zapiszObrazek(UploadedFile $plik): string
+    {
+        return $plik->store('ogloszenia', 'public');
+    }
+
+    private function usunLokalnyObrazek(?string $sciezka): void
+    {
+        if ($sciezka === null || $sciezka === '') {
+            return;
+        }
+
+        if (str_starts_with($sciezka, 'http://') || str_starts_with($sciezka, 'https://')) {
+            return;
+        }
+
+        Storage::disk('public')->delete($sciezka);
     }
 
     private function pobierzAnalizeFcm(Ogloszenie $ogloszenie): ?array

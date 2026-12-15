@@ -26,7 +26,9 @@ class StoreOgloszenieRequest extends FormRequest
             'rok_budowy' => ['nullable', 'integer', 'min:1800', 'max:' . ((int) date('Y') + 5)],
             'lat' => ['nullable', 'numeric', 'between:-90,90'],
             'lon' => ['nullable', 'numeric', 'between:-180,180'],
-            'obrazek' => ['nullable', 'string', 'max:1000'],
+            'obrazek' => $this->hasFile('obrazek')
+                ? ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']
+                : ['nullable', 'url', 'max:1000'],
             'aktywne' => ['sometimes', 'boolean'],
         ];
     }

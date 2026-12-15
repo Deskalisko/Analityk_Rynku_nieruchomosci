@@ -26,7 +26,10 @@ class UpdateOgloszenieRequest extends FormRequest
             'rok_budowy' => ['sometimes', 'nullable', 'integer', 'min:1800', 'max:' . ((int) date('Y') + 5)],
             'lat' => ['sometimes', 'nullable', 'numeric', 'between:-90,90'],
             'lon' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
-            'obrazek' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'obrazek' => $this->hasFile('obrazek')
+                ? ['sometimes', 'nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']
+                : ['sometimes', 'nullable', 'url', 'max:1000'],
+            'usun_obrazek' => ['sometimes', 'boolean'],
             'aktywne' => ['sometimes', 'boolean'],
         ];
     }

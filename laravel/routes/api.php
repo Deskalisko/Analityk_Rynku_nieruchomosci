@@ -40,6 +40,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('ogloszenia', OgloszenieController::class)
         ->except(['index', 'show'])
         ->parameters(['ogloszenia' => 'ogloszenie']);
+    Route::post('/ogloszenia/{ogloszenie}/obrazek', [OgloszenieController::class, 'uploadObrazek']);
+    Route::delete('/ogloszenia/{ogloszenie}/obrazek', [OgloszenieController::class, 'deleteObrazek']);
 
     Route::prefix('auth/totp')->group(function () {
         Route::post('/setup', [AuthController::class, 'setupTotp']);
