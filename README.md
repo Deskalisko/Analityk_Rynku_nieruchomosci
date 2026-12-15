@@ -616,6 +616,30 @@ docker exec analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SEL
   - różnica mniejsza niż `0.05 zl/m2`: brak zgłoszenia (`wykryto_zmiane: false`, `powod: stawka_zgodna`),
   - ponowne wysłanie tej samej nowej stawki dla tej samej spółdzielni przy istniejącym `oczekujace`: nie dubluje rekordu (`utworzono_zgloszenie: false`, zwraca ID istniejącego zgłoszenia).
 
+22. **CRUD użytkowników w panelu admina (`#42`):**
+
+Zarządzanie kontami użytkowników z poziomu administratora (`Bearer Token`, rola `admin`), obsługa **SFWP** na liście użytkowników, zmiana roli (`admin` / `user`), blokowanie/odblokowywanie konta (z unieważnieniem tokenów Sanctum i blokadą logowania) oraz blokada usunięcia, zablokowania lub degradacji własnego konta administratora (`HTTP 422`).
+
+Endpointy:
+
+- `GET /api/admin/uzytkownicy` — lista użytkowników z SFWP (`rola`, `zablokowany`, `q`/`szukaj`, `sort_by`, `sort_dir`, `per_page`, `page`)
+- `POST /api/admin/uzytkownicy` — utworzenie nowego konta przez administratora (`name`, `email`, `password`, `password_confirmation`, `rola`)
+- `GET /api/admin/uzytkownicy/{uzytkownik}` — szczegóły użytkownika wraz z liczbą ogłoszeń, ulubionych i zgłoszeń czynszu
+- `PUT/PATCH /api/admin/uzytkownicy/{uzytkownik}` — edycja danych użytkownika (oraz opcjonalnie hasła, roli lub blokady)
+- `PATCH /api/admin/uzytkownicy/{uzytkownik}/rola` — zmiana roli (`admin` / `user`)
+- `PATCH /api/admin/uzytkownicy/{uzytkownik}/blokada` — zablokowanie lub odblokowanie konta (`zablokowany: true/false`)
+- `DELETE /api/admin/uzytkownicy/{uzytkownik}` — usunięcie użytkownika (z wyjątkiem własnego konta admina)
+
+Jak sprawdzić (podstaw `TOKEN_ADMIN` z logowania):
+
+```powershell
+curl.exe -X GET "http://localhost:8000/api/admin/uzytkownicy?rola=user&per_page=5" -H "Authorization: Bearer TOKEN_ADMIN" -H "Accept: application/json"
+```
+
+```powershell
+curl.exe -X PATCH http://localhost:8000/api/admin/uzytkownicy/2/blokada -H "Authorization: Bearer TOKEN_ADMIN" -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"zablokowany\":true}'
+```
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

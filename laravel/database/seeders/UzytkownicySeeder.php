@@ -77,6 +77,7 @@ class UzytkownicySeeder extends Seeder
                     'rola' => $konto['rola'],
                     'totp_secret' => null,
                     'totp_enabled' => false,
+                    'zablokowany' => false,
                 ]
             );
         }

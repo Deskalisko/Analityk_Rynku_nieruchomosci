@@ -24,8 +24,16 @@ class UserFactory extends Factory
             'rola' => 'user',
             'totp_secret' => null,
             'totp_enabled' => false,
+            'zablokowany' => false,
             'remember_token' => Str::random(10),
         ];
+    }
+
+    public function blocked(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'zablokowany' => true,
+        ]);
     }
 
     public function unverified(): static

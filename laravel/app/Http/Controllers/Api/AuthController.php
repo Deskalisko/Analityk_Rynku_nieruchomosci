@@ -36,6 +36,7 @@ class AuthController extends Controller
             'password' => $request->validated('password'),
             'rola' => 'user',
             'totp_enabled' => false,
+            'zablokowany' => false,
         ]);
 
         $token = $user->createToken('auth_token')->plainTextToken;
@@ -48,6 +49,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'rola' => $user->rola,
                 'totp_enabled' => $user->totp_enabled,
+                'zablokowany' => $user->zablokowany,
             ],
             'token' => $token,
         ], 201);
@@ -64,6 +66,12 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Nieprawidłowy adres e-mail lub hasło.',
             ], 401);
+        }
+
+        if ($user->isBlocked()) {
+            return response()->json([
+                'message' => 'Twoje konto zostało zablokowane przez administratora.',
+            ], 403);
         }
 
         if ($user->totp_enabled) {
@@ -94,6 +102,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'rola' => $user->rola,
                 'totp_enabled' => $user->totp_enabled,
+                'zablokowany' => $user->zablokowany,
             ],
             'token' => $token,
         ]);

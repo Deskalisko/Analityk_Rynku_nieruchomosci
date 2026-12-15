@@ -22,6 +22,7 @@ class User extends Authenticatable
         'rola',
         'totp_secret',
         'totp_enabled',
+        'zablokowany',
     ];
 
     protected $hidden = [
@@ -35,12 +36,18 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'totp_enabled' => 'boolean',
+            'zablokowany' => 'boolean',
         ];
     }
 
     public function isAdmin(): bool
     {
         return $this->rola === 'admin';
+    }
+
+    public function isBlocked(): bool
+    {
+        return (bool) $this->zablokowany;
     }
 
     public function ogloszenia(): HasMany

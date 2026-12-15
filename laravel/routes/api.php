@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminUzytkownikController;
 use App\Http\Controllers\Api\AnalizaAiController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\OgloszenieController;
@@ -55,6 +56,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('admin')->group(function () {
         Route::post('/admin/analiza/przelicz', [AnalizaAiController::class, 'przelicz']);
         Route::get('/admin/analiza/statystyki', [AnalizaAiController::class, 'statystyki']);
+
+        Route::apiResource('/admin/uzytkownicy', AdminUzytkownikController::class)
+            ->parameters(['uzytkownicy' => 'uzytkownik']);
+        Route::match(['put', 'patch'], '/admin/uzytkownicy/{uzytkownik}/rola', [AdminUzytkownikController::class, 'zmienRole']);
+        Route::match(['put', 'patch'], '/admin/uzytkownicy/{uzytkownik}/blokada', [AdminUzytkownikController::class, 'zmienBlokade']);
 
         Route::apiResource('spoldzielnie', SpoldzielniaController::class)
             ->except(['index', 'show'])
