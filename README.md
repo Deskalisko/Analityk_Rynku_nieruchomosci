@@ -494,6 +494,24 @@ Jak sprawdzić:
 curl.exe -X POST http://localhost:8000/api/auth/login -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"email\":\"admin@analityk.pl\",\"password\":\"Admin123!\"}'
 ```
 
+18. **API osiedli i zasób zagnieżdżony (`#85`):**
+
+Przeglądanie osiedli Rzeszowa (wraz z obrysem GeoJSON i przypisanymi spółdzielniami), pobieranie aktywnych ogłoszeń z wybranego osiedla oraz CRUD osiedli dla administratora (`Bearer Token`).
+
+Endpointy:
+- `GET /api/osiedla` — lista wszystkich osiedli z obrysami GeoJSON, spółdzielniami i liczbą ofert
+- `GET /api/osiedla/{osiedle}` — szczegóły jednego osiedla
+- `GET /api/osiedla/{osiedle}/ogloszenia` — aktywne ogłoszenia przypisane do danego osiedla (paginacja `per_page`)
+- `POST /api/osiedla` — dodanie nowego osiedla (`admin`)
+- `PUT /api/osiedla/{osiedle}` — edycja osiedla i powiązanych spółdzielni (`admin`)
+- `DELETE /api/osiedla/{osiedle}` — usunięcie osiedla (`admin`)
+
+Jak sprawdzić:
+- Podgląd (`GET`) można otworzyć od razu w przeglądarce:
+  - http://localhost:8000/api/osiedla
+  - http://localhost:8000/api/osiedla/1
+  - http://localhost:8000/api/osiedla/1/ogloszenia?per_page=5
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):
