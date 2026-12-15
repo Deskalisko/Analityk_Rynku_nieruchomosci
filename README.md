@@ -558,6 +558,38 @@ Jak sprawdzić (podstaw `TOKEN` z logowania oraz `ID` własnej oferty):
 curl.exe -X POST http://localhost:8000/api/ogloszenia/1/obrazek -H "Authorization: Bearer TOKEN" -H "Accept: application/json" -F "obrazek=@sciezka_do_pliku.jpg"
 ```
 
+21. **Automatyczne wykrywanie zmian czynszu (`#40`):**
+
+Przy dodawaniu (`POST /api/ogloszenia`) lub edycji (`PUT /api/ogloszenia/{id}`) oferty ze wskazaną spółdzielnią i czynszem backend wylicza `czynsz / metraz` i porównuje z `spoldzielnie.aktualny_czynsz_m2`. Przy różnicy `>= 0.05 zl/m2` tworzy oczekujący rekord w `zgloszenia_czynszu` i zwraca sekcję `zgloszenie_czynszu` w odpowiedzi JSON.
+
+Jak sprawdzić krok po kroku:
+- **Krok 1 (Przed):** sprawdź aktualne stawki spółdzielni, istniejące zgłoszenia oraz wybierz dowolną ofertę przypisaną do użytkownika `user@analityk.pl` (`uzytkownik_id = 2`, tylko potrzebne kolumny):
+
+```powershell
+docker exec analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT id, skrot, aktualny_czynsz_m2 FROM spoldzielnie ORDER BY id;"
+```
+
+```powershell
+docker exec analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT o.id, o.uzytkownik_id, o.spoldzielnia_id, s.skrot, o.metraz, o.czynsz, ROUND(o.czynsz / o.metraz, 2) AS stawka_m2 FROM ogloszenia o JOIN spoldzielnie s ON s.id = o.spoldzielnia_id WHERE o.uzytkownik_id = 2 ORDER BY o.id LIMIT 5;"
+```
+
+- **Krok 2 (Akcja — edycja lub dodanie oferty):** zaloguj się jako `user@analityk.pl` (`TOKEN`) i zaktualizuj `czynsz` wybranego mieszkania z kroku 1 (np. ID `1`, podstaw swoje ID i kwotę tak, aby `czynsz / metraz` różniło się od stawki spółdzielni):
+
+```powershell
+curl.exe -X PUT http://localhost:8000/api/ogloszenia/1 -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"czynsz\":950}'
+```
+
+- **Krok 3 (Po):** sprawdź w bazie lub przez `GET /api/zgloszenia-czynszu` (z `TOKEN` lub `TOKEN_ADMIN`), że pojawiło się nowe zgłoszenie ze statusem `oczekujace`:
+
+```powershell
+docker exec analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT id, uzytkownik_id, spoldzielnia_id, nowa_stawka, status, data_zgloszenia FROM zgloszenia_czynszu ORDER BY id DESC LIMIT 5;"
+```
+
+- **Ewentualności / inne scenariusze:**
+  - oferta bez spółdzielni (`spoldzielnia_id = null`) lub bez czynszu (`czynsz = null`): brak zgłoszenia (`wykryto_zmiane: false`, `powod: brak_spoldzielni_lub_czynszu`),
+  - różnica mniejsza niż `0.05 zl/m2`: brak zgłoszenia (`wykryto_zmiane: false`, `powod: stawka_zgodna`),
+  - ponowne wysłanie tej samej nowej stawki dla tej samej spółdzielni przy istniejącym `oczekujace`: nie dubluje rekordu (`utworzono_zgloszenie: false`, zwraca ID istniejącego zgłoszenia).
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

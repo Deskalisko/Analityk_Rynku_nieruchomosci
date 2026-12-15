@@ -1,0 +1,138 @@
+Table uzytkownicy {
+  id bigint [pk, increment, not null]
+  name varchar(255) [not null]
+  email varchar(255) [not null, unique]
+  email_verified_at timestamp [null]
+  password varchar(255) [not null]
+  rola varchar(30) [not null, default: 'user']
+  totp_secret varchar(255) [null]
+  totp_enabled boolean [not null, default: false]
+  remember_token varchar(100) [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table password_reset_tokens {
+  email varchar(255) [pk, not null]
+  token varchar(255) [not null]
+  created_at timestamp [null]
+}
+
+Table personal_access_tokens {
+  id bigint [pk, increment, not null]
+  tokenable_type varchar(255) [not null]
+  tokenable_id bigint [not null]
+  name text [not null]
+  token varchar(64) [not null, unique]
+  abilities text [null]
+  last_used_at timestamp [null]
+  expires_at timestamp [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    (tokenable_type, tokenable_id)
+    expires_at
+  }
+}
+
+Table osiedla {
+  id bigint [pk, increment, not null]
+  nazwa varchar(255) [not null, unique]
+  geojson jsonb [not null]
+  srednia_cena_m2 decimal(10,2) [null]
+  centrum_lat decimal(10,7) [null]
+  centrum_lon decimal(10,7) [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table spoldzielnie {
+  id bigint [pk, increment, not null]
+  nazwa varchar(255) [not null, unique]
+  skrot varchar(60) [null]
+  aktualny_czynsz_m2 decimal(8,2) [not null]
+  strona_www varchar(255) [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table osiedla_spoldzielnie {
+  id bigint [pk, increment, not null]
+  osiedle_id bigint [not null]
+  spoldzielnia_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    (osiedle_id, spoldzielnia_id) [unique]
+  }
+}
+
+Table ogloszenia {
+  id bigint [pk, increment, not null]
+  uzytkownik_id bigint [not null]
+  osiedle_id bigint [not null]
+  spoldzielnia_id bigint [null]
+  tytul varchar(255) [not null]
+  opis text [null]
+  cena decimal(12,2) [not null]
+  sugerowana_cena_ai decimal(12,2) [null]
+  metraz decimal(8,2) [not null]
+  liczba_pokoi smallint [not null]
+  czynsz decimal(8,2) [null]
+  pietro smallint [null]
+  rok_budowy smallint [null]
+  lat decimal(10,7) [not null]
+  lon decimal(10,7) [not null]
+  klastr_id integer [null]
+  obrazek text [null]
+  aktywne boolean [not null, default: true]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    (osiedle_id, aktywne)
+    klastr_id
+  }
+}
+
+Table ulubione {
+  id bigint [pk, increment, not null]
+  uzytkownik_id bigint [not null]
+  ogloszenie_id bigint [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    (uzytkownik_id, ogloszenie_id) [unique]
+  }
+}
+
+Table zgloszenia_czynszu {
+  id bigint [pk, increment, not null]
+  uzytkownik_id bigint [not null]
+  spoldzielnia_id bigint [not null]
+  osiedle_id bigint [null]
+  nowa_stawka decimal(8,2) [not null]
+  status varchar(30) [not null, default: 'oczekujace']
+  komentarz text [null]
+  data_zgloszenia timestamp [not null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    (spoldzielnia_id, status)
+  }
+}
+
+Ref: osiedla_spoldzielnie.osiedle_id > osiedla.id [delete: cascade] // M:N (1:0..*)
+Ref: osiedla_spoldzielnie.spoldzielnia_id > spoldzielnie.id [delete: cascade] // M:N (1:0..*)
+Ref: ogloszenia.uzytkownik_id > uzytkownicy.id [delete: cascade] // 1:0..*
+Ref: ogloszenia.osiedle_id > osiedla.id [delete: cascade] // 1:0..*
+Ref: ogloszenia.spoldzielnia_id > spoldzielnie.id [delete: set null] // 1:0..* (nullable)
+Ref: ulubione.uzytkownik_id > uzytkownicy.id [delete: cascade] // 1:0..*
+Ref: ulubione.ogloszenie_id > ogloszenia.id [delete: cascade] // 1:0..*
+Ref: zgloszenia_czynszu.uzytkownik_id > uzytkownicy.id [delete: cascade] // 1:0..*
+Ref: zgloszenia_czynszu.spoldzielnia_id > spoldzielnie.id [delete: cascade] // 1:0..*
+Ref: zgloszenia_czynszu.osiedle_id > osiedla.id [delete: set null] // 1:0..* (nullable)

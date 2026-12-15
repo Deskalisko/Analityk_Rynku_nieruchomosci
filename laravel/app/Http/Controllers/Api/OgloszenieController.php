@@ -10,6 +10,7 @@ use App\Http\Requests\UploadOgloszenieObrazekRequest;
 use App\Http\Resources\OgloszenieResource;
 use App\Models\Ogloszenie;
 use App\Models\Osiedle;
+use App\Services\WykrywanieZmianyCzynszuService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -22,6 +23,10 @@ use Illuminate\Support\Facades\Storage;
 
 class OgloszenieController extends Controller
 {
+    public function __construct(
+        private readonly WykrywanieZmianyCzynszuService $wykrywanieCzynszu
+    ) {}
+
     public function index(OgloszenieIndexRequest $request): AnonymousResourceCollection
     {
         $validated = $request->validated();
@@ -155,6 +160,8 @@ class OgloszenieController extends Controller
         }
 
         $ogloszenie = Ogloszenie::create($dane);
+        $wykrycie = $this->wykrywanieCzynszu->sprawdzIZglos($ogloszenie, $request->user()->id);
+
         $ogloszenie->load([
             'uzytkownik:id,name',
             'osiedle:id,nazwa,srednia_cena_m2',
@@ -162,6 +169,7 @@ class OgloszenieController extends Controller
         ]);
 
         return (new OgloszenieResource($ogloszenie))
+            ->additional(['zgloszenie_czynszu' => $wykrycie])
             ->response()
             ->setStatusCode(201);
     }
@@ -189,13 +197,16 @@ class OgloszenieController extends Controller
             }
         }
 
+        $wykrycie = $this->wykrywanieCzynszu->sprawdzIZglos($ogloszenie, $request->user()->id);
+
         $ogloszenie->load([
             'uzytkownik:id,name',
             'osiedle:id,nazwa,srednia_cena_m2',
             'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
         ]);
 
-        return new OgloszenieResource($ogloszenie);
+        return (new OgloszenieResource($ogloszenie))
+            ->additional(['zgloszenie_czynszu' => $wykrycie]);
     }
 
     public function destroy(Ogloszenie $ogloszenie): Response
