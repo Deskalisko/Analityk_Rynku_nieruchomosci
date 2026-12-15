@@ -14,7 +14,9 @@ Route::prefix('auth')->group(function () {
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 });
 
-Route::apiResource('spoldzielnie', SpoldzielniaController::class)->only(['index', 'show']);
+Route::apiResource('spoldzielnie', SpoldzielniaController::class)
+    ->only(['index', 'show'])
+    ->parameters(['spoldzielnie' => 'spoldzielnia']);
 Route::get('/spoldzielnie/{spoldzielnia}/zgloszenia', [SpoldzielniaController::class, 'zgloszenia']);
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -37,7 +39,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/admin/analiza/przelicz', [AnalizaAiController::class, 'przelicz']);
         Route::get('/admin/analiza/statystyki', [AnalizaAiController::class, 'statystyki']);
 
-        Route::apiResource('spoldzielnie', SpoldzielniaController::class)->except(['index', 'show']);
+        Route::apiResource('spoldzielnie', SpoldzielniaController::class)
+            ->except(['index', 'show'])
+            ->parameters(['spoldzielnie' => 'spoldzielnia']);
 
         Route::post('/zgloszenia-czynszu/{zgloszenieCzynszu}/zatwierdz', [ZgloszenieCzynszuController::class, 'zatwierdz']);
         Route::post('/zgloszenia-czynszu/{zgloszenieCzynszu}/odrzuc', [ZgloszenieCzynszuController::class, 'odrzuc']);

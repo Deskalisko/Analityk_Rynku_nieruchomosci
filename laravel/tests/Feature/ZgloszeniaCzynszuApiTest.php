@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Spoldzielnia;
+use App\Models\User;
 use App\Models\ZgloszenieCzynszu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ZgloszeniaCzynszuApiTest extends TestCase
@@ -14,6 +16,11 @@ class ZgloszeniaCzynszuApiTest extends TestCase
     public function test_lista_sfwp_paginacja_filtrowanie_wyszukiwanie_sortowanie(): void
     {
         $this->seed();
+
+        $this->getJson('/api/zgloszenia-czynszu')->assertUnauthorized();
+
+        $admin = User::where('rola', 'admin')->firstOrFail();
+        Sanctum::actingAs($admin);
 
         // Paginacja
         $this->getJson('/api/zgloszenia-czynszu?per_page=2&page=1')
@@ -59,6 +66,21 @@ class ZgloszeniaCzynszuApiTest extends TestCase
         $zgloszenieRsm = ZgloszenieCzynszu::where('spoldzielnia_id', $rsm->id)
             ->where('status', 'oczekujace')
             ->firstOrFail();
+
+        $user = User::where('rola', 'user')->firstOrFail();
+        Sanctum::actingAs($user);
+
+        $this->getJson("/api/zgloszenia-czynszu/{$zgloszenieRsm->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $zgloszenieRsm->id);
+
+        $this->postJson("/api/zgloszenia-czynszu/{$zgloszenieRsm->id}/zatwierdz")
+            ->assertForbidden();
+        $this->postJson("/api/zgloszenia-czynszu/{$zgloszenieRsm->id}/odrzuc")
+            ->assertForbidden();
+
+        $admin = User::where('rola', 'admin')->firstOrFail();
+        Sanctum::actingAs($admin);
 
         $this->getJson("/api/zgloszenia-czynszu/{$zgloszenieRsm->id}")
             ->assertOk()

@@ -11,6 +11,7 @@ use App\Http\Requests\Auth\VerifyTotpRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -177,7 +178,7 @@ class AuthController extends Controller
             ], 422);
         }
 
-        if (now()->diffInMinutes($record->created_at) > 60) {
+        if (Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
             DB::table('password_reset_tokens')->where('email', $email)->delete();
 
             return response()->json([

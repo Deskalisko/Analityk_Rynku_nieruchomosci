@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Osiedle;
 use App\Models\Spoldzielnia;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class SpoldzielnieApiTest extends TestCase
@@ -47,6 +49,22 @@ class SpoldzielnieApiTest extends TestCase
     {
         $this->seed();
         $osiedlaIds = Osiedle::orderBy('id')->limit(2)->pluck('id')->all();
+
+        $this->postJson('/api/spoldzielnie', [
+            'nazwa' => 'Spółdzielnia Niezalogowana',
+            'aktualny_czynsz_m2' => 9.85,
+        ])->assertUnauthorized();
+
+        $user = User::where('rola', 'user')->firstOrFail();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/spoldzielnie', [
+            'nazwa' => 'Spółdzielnia Zwykly User',
+            'aktualny_czynsz_m2' => 9.85,
+        ])->assertForbidden();
+
+        $admin = User::where('rola', 'admin')->firstOrFail();
+        Sanctum::actingAs($admin);
 
         $createResponse = $this->postJson('/api/spoldzielnie', [
             'nazwa' => 'Spółdzielnia Testowa Rzeszów',

@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Ogloszenie;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class AnalizaAiApiTest extends TestCase
@@ -17,6 +19,18 @@ class AnalizaAiApiTest extends TestCase
     {
         Storage::fake('local');
         $this->seed();
+
+        $this->getJson('/api/admin/analiza/statystyki')->assertUnauthorized();
+        $this->postJson('/api/admin/analiza/przelicz')->assertUnauthorized();
+
+        $user = User::where('rola', 'user')->firstOrFail();
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/admin/analiza/statystyki')->assertForbidden();
+        $this->postJson('/api/admin/analiza/przelicz')->assertForbidden();
+
+        $admin = User::where('rola', 'admin')->firstOrFail();
+        Sanctum::actingAs($admin);
 
         $before = $this->getJson('/api/admin/analiza/statystyki')
             ->assertOk()
@@ -85,6 +99,9 @@ class AnalizaAiApiTest extends TestCase
     {
         Storage::fake('local');
         $this->seed();
+
+        $admin = User::where('rola', 'admin')->firstOrFail();
+        Sanctum::actingAs($admin);
 
         Http::fake([
             '*/api/ai/retrain-and-evaluate' => Http::response(['error' => 'blad'], 500),

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -50,5 +51,16 @@ class User extends Authenticatable
     public function ulubione(): HasMany
     {
         return $this->hasMany(Ulubione::class, 'uzytkownik_id');
+    }
+
+    public function ulubioneOgloszenia(): BelongsToMany
+    {
+        return $this->belongsToMany(Ogloszenie::class, 'ulubione', 'uzytkownik_id', 'ogloszenie_id')
+            ->withTimestamps();
+    }
+
+    public function zgloszeniaCzynszu(): HasMany
+    {
+        return $this->hasMany(ZgloszenieCzynszu::class, 'uzytkownik_id');
     }
 }
