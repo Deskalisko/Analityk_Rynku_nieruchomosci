@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AnalizaAiController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\OgloszenieController;
 use App\Http\Controllers\Api\OsiedleController;
 use App\Http\Controllers\Api\SpoldzielniaController;
 use App\Http\Controllers\Api\ZgloszenieCzynszuController;
@@ -25,12 +26,20 @@ Route::apiResource('osiedla', OsiedleController::class)
     ->parameters(['osiedla' => 'osiedle']);
 Route::get('/osiedla/{osiedle}/ogloszenia', [OsiedleController::class, 'ogloszenia']);
 
+Route::apiResource('ogloszenia', OgloszenieController::class)
+    ->only(['index', 'show'])
+    ->parameters(['ogloszenia' => 'ogloszenie']);
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
 
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    Route::apiResource('ogloszenia', OgloszenieController::class)
+        ->except(['index', 'show'])
+        ->parameters(['ogloszenia' => 'ogloszenie']);
 
     Route::prefix('auth/totp')->group(function () {
         Route::post('/setup', [AuthController::class, 'setupTotp']);

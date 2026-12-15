@@ -1,0 +1,222 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\OgloszenieIndexRequest;
+use App\Http\Requests\StoreOgloszenieRequest;
+use App\Http\Requests\UpdateOgloszenieRequest;
+use App\Http\Resources\OgloszenieResource;
+use App\Models\Ogloszenie;
+use App\Models\Osiedle;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
+
+class OgloszenieController extends Controller
+{
+    public function index(OgloszenieIndexRequest $request): AnonymousResourceCollection
+    {
+        $validated = $request->validated();
+
+        $query = Ogloszenie::query()
+            ->with([
+                'uzytkownik:id,name',
+                'osiedle:id,nazwa,srednia_cena_m2',
+                'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
+            ]);
+
+        $authUser = $request->user('sanctum');
+
+        if ($authUser?->isAdmin() && $request->boolean('wszystkie')) {
+            // Admin z flaga ?wszystkie=1 widzi zarowno aktywne, jak i nieaktywne oferty.
+        } elseif (
+            array_key_exists('aktywne', $validated)
+            && $validated['aktywne'] !== null
+            && (
+                $authUser?->isAdmin()
+                || (isset($validated['uzytkownik_id']) && $authUser && (int) $validated['uzytkownik_id'] === $authUser->id)
+            )
+        ) {
+            $query->where('aktywne', (bool) $validated['aktywne']);
+        } else {
+            $query->where('aktywne', true);
+        }
+
+        if (isset($validated['cena_min'])) {
+            $query->where('cena', '>=', (float) $validated['cena_min']);
+        }
+
+        if (isset($validated['cena_max'])) {
+            $query->where('cena', '<=', (float) $validated['cena_max']);
+        }
+
+        if (isset($validated['metraz_min'])) {
+            $query->where('metraz', '>=', (float) $validated['metraz_min']);
+        }
+
+        if (isset($validated['metraz_max'])) {
+            $query->where('metraz', '<=', (float) $validated['metraz_max']);
+        }
+
+        if (isset($validated['liczba_pokoi'])) {
+            $query->where('liczba_pokoi', (int) $validated['liczba_pokoi']);
+        }
+
+        if (isset($validated['liczba_pokoi_min'])) {
+            $query->where('liczba_pokoi', '>=', (int) $validated['liczba_pokoi_min']);
+        }
+
+        if (isset($validated['liczba_pokoi_max'])) {
+            $query->where('liczba_pokoi', '<=', (int) $validated['liczba_pokoi_max']);
+        }
+
+        if (! empty($validated['osiedle_id'])) {
+            $query->where('osiedle_id', (int) $validated['osiedle_id']);
+        }
+
+        if (! empty($validated['spoldzielnia_id'])) {
+            $query->where('spoldzielnia_id', (int) $validated['spoldzielnia_id']);
+        }
+
+        if (! empty($validated['uzytkownik_id'])) {
+            $query->where('uzytkownik_id', (int) $validated['uzytkownik_id']);
+        }
+
+        if (array_key_exists('klastr_id', $validated) && $validated['klastr_id'] !== null && $validated['klastr_id'] !== '') {
+            $query->where('klastr_id', (int) $validated['klastr_id']);
+        }
+
+        $search = trim((string) ($validated['q'] ?? $validated['szukaj'] ?? ''));
+        if ($search !== '') {
+            $needle = '%' . mb_strtolower($search, 'UTF-8') . '%';
+            $query->where(function ($subQuery) use ($needle): void {
+                $subQuery
+                    ->whereRaw('LOWER(COALESCE(tytul, \'\')) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(COALESCE(opis, \'\')) LIKE ?', [$needle])
+                    ->orWhereHas('osiedle', function ($osiedleQuery) use ($needle): void {
+                        $osiedleQuery->whereRaw('LOWER(nazwa) LIKE ?', [$needle]);
+                    });
+            });
+        }
+
+        $sortBy = $validated['sort_by'] ?? 'created_at';
+        $sortDir = $validated['sort_dir'] ?? 'desc';
+        $perPage = (int) ($validated['per_page'] ?? 12);
+
+        $paginator = $query
+            ->orderBy($sortBy, $sortDir)
+            ->orderByDesc('id')
+            ->paginate($perPage);
+
+        return OgloszenieResource::collection($paginator);
+    }
+
+    public function show(Ogloszenie $ogloszenie): OgloszenieResource
+    {
+        $ogloszenie->load([
+            'uzytkownik:id,name',
+            'osiedle:id,nazwa,srednia_cena_m2,centrum_lat,centrum_lon',
+            'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
+        ]);
+
+        $ogloszenie->setAttribute('fcm_analiza', $this->pobierzAnalizeFcm($ogloszenie));
+
+        return new OgloszenieResource($ogloszenie);
+    }
+
+    public function store(StoreOgloszenieRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $osiedle = Osiedle::findOrFail($validated['osiedle_id']);
+
+        $dane = [
+            ...$validated,
+            'uzytkownik_id' => $request->user()->id,
+            'lat' => $validated['lat'] ?? $osiedle->centrum_lat ?? 50.0413,
+            'lon' => $validated['lon'] ?? $osiedle->centrum_lon ?? 21.9990,
+            'aktywne' => $validated['aktywne'] ?? true,
+        ];
+
+        $ogloszenie = Ogloszenie::create($dane);
+        $ogloszenie->load([
+            'uzytkownik:id,name',
+            'osiedle:id,nazwa,srednia_cena_m2',
+            'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
+        ]);
+
+        return (new OgloszenieResource($ogloszenie))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function update(UpdateOgloszenieRequest $request, Ogloszenie $ogloszenie): OgloszenieResource
+    {
+        Gate::authorize('update', $ogloszenie);
+
+        $validated = $request->validated();
+        unset($validated['uzytkownik_id']);
+
+        $ogloszenie->update($validated);
+        $ogloszenie->load([
+            'uzytkownik:id,name',
+            'osiedle:id,nazwa,srednia_cena_m2',
+            'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
+        ]);
+
+        return new OgloszenieResource($ogloszenie);
+    }
+
+    public function destroy(Ogloszenie $ogloszenie): Response
+    {
+        Gate::authorize('delete', $ogloszenie);
+
+        $ogloszenie->delete();
+
+        return response()->noContent();
+    }
+
+    private function pobierzAnalizeFcm(Ogloszenie $ogloszenie): ?array
+    {
+        $aiBaseUrl = rtrim((string) config('services.ai.url', 'http://python:5000'), '/');
+
+        $payload = [
+            'metraz' => (float) $ogloszenie->metraz,
+            'cena' => (float) $ogloszenie->cena,
+            'liczba_pokoi' => (int) $ogloszenie->liczba_pokoi,
+        ];
+
+        if ($ogloszenie->czynsz !== null) {
+            $payload['czynsz'] = (float) $ogloszenie->czynsz;
+        }
+
+        try {
+            $response = Http::timeout(5)
+                ->acceptJson()
+                ->post("{$aiBaseUrl}/api/ai/assign-cluster", $payload);
+
+            if ($response->failed()) {
+                return null;
+            }
+
+            $json = $response->json();
+            if (! is_array($json)) {
+                return null;
+            }
+
+            return [
+                'klastr_id' => $json['klastr_id'] ?? null,
+                'nazwa_klastra' => $json['nazwa_klastra'] ?? null,
+                'czy_anomalia' => $json['czy_anomalia'] ?? false,
+                'czy_graniczna' => $json['czy_graniczna'] ?? false,
+                'pewnosc_fcm' => $json['pewnosc_fcm'] ?? null,
+                'przynaleznosci' => $json['przynaleznosci'] ?? null,
+                'przynaleznosci_proc' => $json['przynaleznosci_proc'] ?? null,
+            ];
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+}

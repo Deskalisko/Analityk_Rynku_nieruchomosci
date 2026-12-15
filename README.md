@@ -512,6 +512,23 @@ Jak sprawdzić:
   - http://localhost:8000/api/osiedla/1
   - http://localhost:8000/api/osiedla/1/ogloszenia?per_page=5
 
+19. **API ogłoszeń — CRUD i SFWP (`#36`):**
+
+Publiczny katalog ogłoszeń z backendowym **SFWP** (sortowanie, filtrowanie, wyszukiwanie, paginacja), szczegółami oferty wzbogaconymi o wektor przynależności **FCM** z Flaska oraz CRUD chroniony przez `auth:sanctum` i `OgloszeniePolicy` (ochrona przed IDOR).
+
+Endpointy:
+- `GET /api/ogloszenia` — lista aktywnych ofert z SFWP (`cena_min`, `cena_max`, `metraz_min`, `metraz_max`, `liczba_pokoi`, `liczba_pokoi_min`, `liczba_pokoi_max`, `osiedle_id`, `spoldzielnia_id`, `klastr_id`, `q`, `sort_by`, `sort_dir`, `per_page`, `page`)
+- `GET /api/ogloszenia/{ogloszenie}` — szczegóły oferty wraz z obiektem `fcm` (przynależności procentowe z `/api/ai/assign-cluster`, z bezpiecznym fallbackiem `null`)
+- `POST /api/ogloszenia` — dodanie nowego ogłoszenia (wymaga `Bearer Token`)
+- `PUT /api/ogloszenia/{ogloszenie}` — edycja własnego ogłoszenia lub dowolnego jako `admin` (`Bearer Token`)
+- `DELETE /api/ogloszenia/{ogloszenie}` — usunięcie własnego ogłoszenia lub dowolnego jako `admin` (`Bearer Token`)
+
+Jak sprawdzić:
+- Podgląd (`GET`) można otworzyć od razu w przeglądarce:
+  - http://localhost:8000/api/ogloszenia
+  - http://localhost:8000/api/ogloszenia?osiedle_id=1&sort_by=cena&sort_dir=asc&per_page=5
+  - http://localhost:8000/api/ogloszenia/1
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

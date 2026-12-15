@@ -8,6 +8,13 @@ use Illuminate\Support\Facades\Storage;
 
 class OgloszenieResource extends JsonResource
 {
+    private const NAZWY_KLASTROW = [
+        -1 => 'Anomalia rynkowa',
+        0 => 'Ekonomiczny',
+        1 => 'Standardowy',
+        2 => 'Premium',
+    ];
+
     public function toArray(Request $request): array
     {
         $obrazekUrl = null;
@@ -38,6 +45,9 @@ class OgloszenieResource extends JsonResource
             'lat' => (float) $this->lat,
             'lon' => (float) $this->lon,
             'klastr_id' => $this->klastr_id !== null ? (int) $this->klastr_id : null,
+            'nazwa_klastra' => $this->klastr_id !== null
+                ? (self::NAZWY_KLASTROW[(int) $this->klastr_id] ?? "Segment {$this->klastr_id}")
+                : null,
             'obrazek' => $this->obrazek,
             'obrazek_url' => $obrazekUrl,
             'aktywne' => (bool) $this->aktywne,
@@ -76,6 +86,10 @@ class OgloszenieResource extends JsonResource
                     'aktualny_czynsz_m2' => (float) $this->spoldzielnia->aktualny_czynsz_m2,
                 ];
             }),
+            'fcm' => $this->when(
+                array_key_exists('fcm_analiza', $this->resource->getAttributes()),
+                fn () => $this->resource->getAttributes()['fcm_analiza']
+            ),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

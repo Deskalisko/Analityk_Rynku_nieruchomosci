@@ -29,3 +29,5 @@ kamil -> #31 i #32: role (Admin/User), CRUD spoldzielni, zgloszenia czynszu, bac
 nikolas -> poprawki regresji po #31-#33: przywrocone relacje w User.php, parametr trasy spoldzielnia, wygasanie tokenu resetu hasla (Carbon 3), aktualizacja testow API pod auth/admin + AuthApiTest
 
 nikolas -> #85 CRUD osiedli (wraz z GeoJSON i relacja spoldzielnie) oraz zasob zagniezdzony /api/osiedla/{osiedle}/ogloszenia, testy i README
+
+nikolas -> #36 CRUD ogloszen (OgloszeniePolicy), backendowe SFWP (filtry, szukanie, sortowanie, paginacja), szczegoly z wektorem FCM, testy i README
