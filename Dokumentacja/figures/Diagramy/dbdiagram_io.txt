@@ -7,6 +7,7 @@ Table uzytkownicy {
   rola varchar(30) [not null, default: 'user']
   totp_secret varchar(255) [null]
   totp_enabled boolean [not null, default: false]
+  zablokowany boolean [not null, default: false]
   remember_token varchar(100) [null]
   created_at timestamp [null]
   updated_at timestamp [null]
