@@ -2,23 +2,959 @@ openapi: 3.0.3
 info:
   title: Analityk Rynku Nieruchomości API — Nikolas (#88)
   version: 1.0.0
-  description: Specyfikacja OpenAPI dla modułu Ogłoszenia, Osiedla, Wycena AI i Ulubione (do uzupełnienia w #88).
+  description: Specyfikacja OpenAPI dla modułu Osiedla, Ogłoszenia (SFWP i upload zdjęć), Wycena AI oraz Ulubione.
 servers:
   - url: http://localhost:8000/api
     description: Lokalny Laravel (Docker)
 tags:
-  - name: Ogloszenia
-    description: Katalog ogłoszeń, SFWP, CRUD i upload obrazków
   - name: Osiedla
-    description: Osiedla Rzeszowa i zasób zagnieżdżony ogłoszeń
+    description: Osiedla Rzeszowa (GeoJSON) i zasób zagnieżdżony ogłoszeń
+  - name: Ogloszenia
+    description: Katalog ogłoszeń (SFWP), CRUD, szczegóły z wektorem FCM i upload obrazków
   - name: Wycena
-    description: Kalkulator wyceny AI dla gościa
+    description: Publiczny kalkulator wyceny AI dla gościa
   - name: Ulubione
-    description: Lista ulubionych ofert użytkownika
+    description: Lista ulubionych ofert zalogowanego użytkownika (M:N)
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: Sanctum
-paths: {}
+  schemas:
+    GeoJsonGeometry:
+      type: object
+      required:
+        - type
+        - coordinates
+      properties:
+        type:
+          type: string
+          enum: [Polygon, MultiPolygon]
+          example: Polygon
+        coordinates:
+          type: array
+          items: {}
+    SpoldzielniaShort:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nazwa:
+          type: string
+          example: Rzeszowska Spółdzielnia Mieszkaniowa
+        skrot:
+          type: string
+          nullable: true
+          example: RSM
+        aktualny_czynsz_m2:
+          type: number
+          format: float
+          example: 9.8
+    Osiedle:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nazwa:
+          type: string
+          example: Śródmieście
+        geojson:
+          $ref: '#/components/schemas/GeoJsonGeometry'
+        srednia_cena_m2:
+          type: number
+          format: float
+          nullable: true
+          example: 11200.0
+        centrum_lat:
+          type: number
+          format: float
+          nullable: true
+          example: 50.0375
+        centrum_lon:
+          type: number
+          format: float
+          nullable: true
+          example: 22.0055
+        ogloszenia_count:
+          type: integer
+          example: 18
+        spoldzielnie_count:
+          type: integer
+          example: 2
+        spoldzielnie:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpoldzielniaShort'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    OsiedleStoreRequest:
+      type: object
+      required:
+        - nazwa
+        - geojson
+      properties:
+        nazwa:
+          type: string
+          maxLength: 150
+          example: Osiedle Nowe
+        geojson:
+          $ref: '#/components/schemas/GeoJsonGeometry'
+        srednia_cena_m2:
+          type: number
+          format: float
+          nullable: true
+          example: 10450.5
+        centrum_lat:
+          type: number
+          format: float
+          nullable: true
+          example: 50.033
+        centrum_lon:
+          type: number
+          format: float
+          nullable: true
+          example: 22.003
+        spoldzielnie_ids:
+          type: array
+          nullable: true
+          items:
+            type: integer
+          example: [1, 2]
+    OsiedleUpdateRequest:
+      type: object
+      properties:
+        nazwa:
+          type: string
+          maxLength: 150
+        geojson:
+          $ref: '#/components/schemas/GeoJsonGeometry'
+        srednia_cena_m2:
+          type: number
+          format: float
+          nullable: true
+        centrum_lat:
+          type: number
+          format: float
+          nullable: true
+        centrum_lon:
+          type: number
+          format: float
+          nullable: true
+        spoldzielnie_ids:
+          type: array
+          nullable: true
+          items:
+            type: integer
+    FcmAnaliza:
+      type: object
+      nullable: true
+      properties:
+        klastr_id:
+          type: integer
+          example: 1
+        nazwa_klastra:
+          type: string
+          example: Standardowy
+        czy_anomalia:
+          type: boolean
+          example: false
+        czy_graniczna:
+          type: boolean
+          example: true
+        pewnosc_fcm:
+          type: number
+          format: float
+          nullable: true
+          example: 0.58
+        przynaleznosci:
+          type: array
+          nullable: true
+          items:
+            type: number
+            format: float
+        przynaleznosci_proc:
+          type: object
+          nullable: true
+          additionalProperties:
+            type: number
+            format: float
+    Ogloszenie:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        uzytkownik_id:
+          type: integer
+          example: 2
+        osiedle_id:
+          type: integer
+          example: 1
+        spoldzielnia_id:
+          type: integer
+          nullable: true
+          example: 1
+        tytul:
+          type: string
+          example: 3-pokojowe mieszkanie z balkonem, Śródmieście
+        opis:
+          type: string
+          nullable: true
+        cena:
+          type: number
+          format: float
+          example: 615000.0
+        sugerowana_cena_ai:
+          type: number
+          format: float
+          nullable: true
+          example: 598400.0
+        metraz:
+          type: number
+          format: float
+          example: 58.5
+        cena_m2:
+          type: number
+          format: float
+          nullable: true
+          example: 10512.82
+        liczba_pokoi:
+          type: integer
+          example: 3
+        czynsz:
+          type: number
+          format: float
+          nullable: true
+          example: 540.0
+        pietro:
+          type: integer
+          nullable: true
+          example: 2
+        rok_budowy:
+          type: integer
+          nullable: true
+          example: 2019
+        lat:
+          type: number
+          format: float
+          example: 50.0375
+        lon:
+          type: number
+          format: float
+          example: 22.0055
+        klastr_id:
+          type: integer
+          nullable: true
+          example: 1
+        nazwa_klastra:
+          type: string
+          nullable: true
+          example: Standardowy
+        obrazek:
+          type: string
+          nullable: true
+          example: ogloszenia/mieszkanie.png
+        obrazek_url:
+          type: string
+          nullable: true
+          example: http://localhost:8000/storage/ogloszenia/mieszkanie.png
+        aktywne:
+          type: boolean
+          example: true
+        fcm:
+          $ref: '#/components/schemas/FcmAnaliza'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    OgloszenieStoreRequest:
+      type: object
+      required:
+        - osiedle_id
+        - tytul
+        - cena
+        - metraz
+        - liczba_pokoi
+      properties:
+        osiedle_id:
+          type: integer
+          example: 2
+        spoldzielnia_id:
+          type: integer
+          nullable: true
+          example: 1
+        tytul:
+          type: string
+          minLength: 3
+          maxLength: 255
+          example: Nowoczesne 3-pokojowe mieszkanie z balkonem
+        opis:
+          type: string
+          nullable: true
+          maxLength: 5000
+        cena:
+          type: number
+          format: float
+          example: 540000
+        metraz:
+          type: number
+          format: float
+          example: 55
+        liczba_pokoi:
+          type: integer
+          minimum: 1
+          maximum: 20
+          example: 3
+        czynsz:
+          type: number
+          format: float
+          nullable: true
+          example: 500
+        pietro:
+          type: integer
+          nullable: true
+          example: 2
+        rok_budowy:
+          type: integer
+          nullable: true
+          example: 2018
+        lat:
+          type: number
+          format: float
+          nullable: true
+        lon:
+          type: number
+          format: float
+          nullable: true
+        obrazek:
+          type: string
+          nullable: true
+          description: Zewnętrzny URL (lub plik graficzny przy multipart/form-data)
+        aktywne:
+          type: boolean
+          example: true
+    OgloszenieUpdateRequest:
+      type: object
+      properties:
+        osiedle_id:
+          type: integer
+        spoldzielnia_id:
+          type: integer
+          nullable: true
+        tytul:
+          type: string
+          minLength: 3
+          maxLength: 255
+        opis:
+          type: string
+          nullable: true
+        cena:
+          type: number
+          format: float
+        metraz:
+          type: number
+          format: float
+        liczba_pokoi:
+          type: integer
+        czynsz:
+          type: number
+          format: float
+          nullable: true
+        pietro:
+          type: integer
+          nullable: true
+        rok_budowy:
+          type: integer
+          nullable: true
+        lat:
+          type: number
+          format: float
+          nullable: true
+        lon:
+          type: number
+          format: float
+          nullable: true
+        obrazek:
+          type: string
+          nullable: true
+        usun_obrazek:
+          type: boolean
+        aktywne:
+          type: boolean
+    WycenaRequest:
+      type: object
+      required:
+        - metraz
+        - liczba_pokoi
+      properties:
+        metraz:
+          type: number
+          format: float
+          example: 55
+        liczba_pokoi:
+          type: integer
+          minimum: 1
+          maximum: 20
+          example: 3
+        czynsz:
+          type: number
+          format: float
+          nullable: true
+          example: 500
+        osiedle_id:
+          type: integer
+          nullable: true
+          example: 2
+        osiedle:
+          type: string
+          nullable: true
+          example: Baranówka
+        model:
+          type: string
+          nullable: true
+          enum: [LinearRegression, DecisionTreeRegressor, RandomForestRegressor]
+    WycenaResponse:
+      type: object
+      properties:
+        sugerowana_cena:
+          type: number
+          format: float
+          example: 534057.42
+        cena_m2:
+          type: number
+          format: float
+          example: 9710.13
+        model:
+          type: string
+          example: LinearRegression
+        best_model:
+          type: string
+          example: LinearRegression
+        mae:
+          type: number
+          format: float
+          example: 33410.37
+        rmse:
+          type: number
+          format: float
+          example: 40658.68
+        porownanie_modeli:
+          type: object
+          additionalProperties: true
+        osiedle:
+          type: object
+          properties:
+            id:
+              type: integer
+            nazwa:
+              type: string
+            srednia_cena_m2:
+              type: number
+              format: float
+              nullable: true
+        porownanie_z_osiedlem:
+          type: object
+          properties:
+            srednia_cena_m2_osiedla:
+              type: number
+              format: float
+              nullable: true
+            roznica_cena_m2:
+              type: number
+              format: float
+              nullable: true
+            roznica_proc:
+              type: number
+              format: float
+              nullable: true
+        dane_wejsciowe:
+          type: object
+          additionalProperties: true
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+paths:
+  /osiedla:
+    get:
+      tags: [Osiedla]
+      summary: Lista wszystkich osiedli Rzeszowa (GeoJSON + spółdzielnie)
+      responses:
+        '200':
+          description: Lista osiedli
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Osiedle'
+    post:
+      tags: [Osiedla]
+      summary: Dodanie nowego osiedla (tylko admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OsiedleStoreRequest'
+      responses:
+        '201':
+          description: Utworzone osiedle
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Osiedle'
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '422':
+          description: Błąd walidacji
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /osiedla/{osiedle}:
+    parameters:
+      - name: osiedle
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [Osiedla]
+      summary: Szczegóły wybranego osiedla
+      responses:
+        '200':
+          description: Dane osiedla
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Osiedle'
+        '404':
+          description: Nie znaleziono osiedla
+    put:
+      tags: [Osiedla]
+      summary: Edycja osiedla i powiązanych spółdzielni (tylko admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OsiedleUpdateRequest'
+      responses:
+        '200':
+          description: Zaktualizowane osiedle
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '404':
+          description: Nie znaleziono osiedla
+        '422':
+          description: Błąd walidacji
+    delete:
+      tags: [Osiedla]
+      summary: Usunięcie osiedla (tylko admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Usunięto osiedle
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '404':
+          description: Nie znaleziono osiedla
+  /osiedla/{osiedle}/ogloszenia:
+    parameters:
+      - name: osiedle
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 15
+    get:
+      tags: [Osiedla]
+      summary: Zasób zagnieżdżony — aktywne ogłoszenia dla osiedla
+      responses:
+        '200':
+          description: Paginowana lista ogłoszeń osiedla
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ogloszenie'
+                  meta:
+                    type: object
+        '404':
+          description: Nie znaleziono osiedla
+        '422':
+          description: Nieprawidłowy parametr per_page
+  /ogloszenia:
+    get:
+      tags: [Ogloszenia]
+      summary: Lista ogłoszeń z backendowym SFWP
+      parameters:
+        - name: cena_min
+          in: query
+          schema:
+            type: number
+        - name: cena_max
+          in: query
+          schema:
+            type: number
+        - name: metraz_min
+          in: query
+          schema:
+            type: number
+        - name: metraz_max
+          in: query
+          schema:
+            type: number
+        - name: liczba_pokoi
+          in: query
+          schema:
+            type: integer
+        - name: liczba_pokoi_min
+          in: query
+          schema:
+            type: integer
+        - name: liczba_pokoi_max
+          in: query
+          schema:
+            type: integer
+        - name: osiedle_id
+          in: query
+          schema:
+            type: integer
+        - name: spoldzielnia_id
+          in: query
+          schema:
+            type: integer
+        - name: uzytkownik_id
+          in: query
+          schema:
+            type: integer
+        - name: klastr_id
+          in: query
+          schema:
+            type: integer
+            enum: [-1, 0, 1, 2]
+        - name: aktywne
+          in: query
+          schema:
+            type: boolean
+        - name: wszystkie
+          in: query
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            enum: [cena, metraz, created_at, liczba_pokoi, id]
+        - name: sort_dir
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Paginowana lista ogłoszeń
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ogloszenie'
+                  meta:
+                    type: object
+        '422':
+          description: Błędne parametry filtrowania
+    post:
+      tags: [Ogloszenia]
+      summary: Dodanie ogłoszenia (z automatyczną wyceną AI, klastrem i detekcją czynszu)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OgloszenieStoreRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OgloszenieStoreRequest'
+      responses:
+        '201':
+          description: Utworzono ogłoszenie
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Ogloszenie'
+                  zgloszenie_czynszu:
+                    type: object
+        '401':
+          description: Brak uwierzytelnienia
+        '422':
+          description: Błąd walidacji
+  /ogloszenia/{ogloszenie}:
+    parameters:
+      - name: ogloszenie
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [Ogloszenia]
+      summary: Szczegóły ogłoszenia wraz z wektorem przynależności FCM
+      responses:
+        '200':
+          description: Szczegóły ogłoszenia
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Ogloszenie'
+        '404':
+          description: Nie znaleziono ogłoszenia (lub nieaktywne dla gościa)
+    put:
+      tags: [Ogloszenia]
+      summary: Edycja ogłoszenia (właściciel lub admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OgloszenieUpdateRequest'
+      responses:
+        '200':
+          description: Zaktualizowano ogłoszenie
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień (IDOR)
+        '404':
+          description: Nie znaleziono ogłoszenia
+        '422':
+          description: Błąd walidacji
+    delete:
+      tags: [Ogloszenia]
+      summary: Usunięcie ogłoszenia wraz z lokalnym obrazkiem (właściciel lub admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Usunięto ogłoszenie
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień (IDOR)
+        '404':
+          description: Nie znaleziono ogłoszenia
+  /ogloszenia/{ogloszenie}/obrazek:
+    parameters:
+      - name: ogloszenie
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      tags: [Ogloszenia]
+      summary: Upload lub podmiana zdjęcia ogłoszenia (JPG/PNG/WEBP, max 2 MB)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - obrazek
+              properties:
+                obrazek:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Obrazek został zapisany
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień (IDOR)
+        '422':
+          description: Niepoprawny format lub rozmiar pliku
+    delete:
+      tags: [Ogloszenia]
+      summary: Usunięcie zdjęcia ogłoszenia z dysku i bazy
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Obrazek został usunięty
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień (IDOR)
+  /wycena:
+    post:
+      tags: [Wycena]
+      summary: Publiczny kalkulator wyceny AI (bez zapisu w bazie)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WycenaRequest'
+      responses:
+        '200':
+          description: Prognoza ceny i porównanie ze średnią osiedla
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WycenaResponse'
+        '422':
+          description: Błąd walidacji danych wejściowych
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '502':
+          description: Błąd zwrócony przez mikroserwis AI
+        '503':
+          description: Brak połączenia z mikroserwisem AI
+  /ulubione:
+    get:
+      tags: [Ulubione]
+      summary: Lista aktywnych ulubionych ofert zalogowanego użytkownika
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+      responses:
+        '200':
+          description: Paginowana lista ulubionych ofert
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ogloszenie'
+                  meta:
+                    type: object
+        '401':
+          description: Brak uwierzytelnienia
+        '422':
+          description: Nieprawidłowy parametr per_page
+  /ulubione/{ogloszenie}:
+    parameters:
+      - name: ogloszenie
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      tags: [Ulubione]
+      summary: Dodanie oferty do ulubionych (idempotentne)
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Dodano ogłoszenie do ulubionych
+        '200':
+          description: Ogłoszenie znajduje się już w ulubionych
+        '401':
+          description: Brak uwierzytelnienia
+        '404':
+          description: Nie znaleziono ogłoszenia
+    delete:
+      tags: [Ulubione]
+      summary: Usunięcie oferty z ulubionych użytkownika
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Usunięto z ulubionych
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień (UlubionePolicy)
+        '404':
+          description: Oferta nie znajduje się w ulubionych

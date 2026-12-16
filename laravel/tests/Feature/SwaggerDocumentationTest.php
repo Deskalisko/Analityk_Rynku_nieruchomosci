@@ -39,7 +39,14 @@ class SwaggerDocumentationTest extends TestCase
 
         $this->get('/api/openapi/nikolas.yaml')
             ->assertOk()
-            ->assertSee('openapi: 3.0.3', false);
+            ->assertSee('openapi: 3.0.3', false)
+            ->assertSee('/osiedla:', false)
+            ->assertSee('/osiedla/{osiedle}/ogloszenia:', false)
+            ->assertSee('/ogloszenia:', false)
+            ->assertSee('/ogloszenia/{ogloszenie}/obrazek:', false)
+            ->assertSee('/wycena:', false)
+            ->assertSee('/ulubione:', false)
+            ->assertSee('/ulubione/{ogloszenie}:', false);
 
         $this->get('/api/openapi/nieistniejacy.yaml')
             ->assertNotFound();
