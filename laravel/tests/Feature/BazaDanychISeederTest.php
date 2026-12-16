@@ -38,7 +38,7 @@ class BazaDanychISeederTest extends TestCase
     {
         $this->seed();
 
-        $this->assertSame(12, Osiedle::count());
+        $this->assertSame(15, Osiedle::count());
         $this->assertSame(5, Spoldzielnia::count());
         $this->assertSame(1, User::where('rola', 'admin')->count());
         $this->assertSame(8, User::where('rola', 'user')->count());

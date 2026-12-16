@@ -20,7 +20,7 @@ class OsiedlaApiTest extends TestCase
 
         $listResponse = $this->getJson('/api/osiedla');
         $listResponse->assertOk()
-            ->assertJsonCount(12, 'data')
+            ->assertJsonCount(15, 'data')
             ->assertJsonStructure([
                 'data' => [
                     '*' => [

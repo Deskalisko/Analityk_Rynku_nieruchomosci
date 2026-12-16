@@ -32,3 +32,4 @@ nikolas -> #37 dynamiczne obrazki ogloszen na backendzie (upload, walidacja MIME
 dominik -> poprawki- ukrycie nieaktywnych ogloszen, blokada IDOR zgloszen czynszu, throttle logowania/TOTP, walidacja http/https obrazkow, readme - tokeny
 dominik -> #40 automatyczne wykrywanie zmian czynszu przy zapisie/edycji ogloszenia + dbdiagram.io
 kamil -> #42 CRUD uzytkownikow w panelu admina (migracja zablokowany, UserPolicy, SFWP, zmiana roli, blokada logowania/tokenow, ochrona wlasnego konta admina, testy Feature i README.md)
+dominik -> #49 setup Reacta (router, axios, leaflet, chart.js), jasny/ciemny motyw, przelacznik jezyka PL/EN, wspolne UI, strona glowna podpieta pod API oraz auto-sync paczek w docker-compose.yml

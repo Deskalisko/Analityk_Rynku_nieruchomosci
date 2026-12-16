@@ -9,7 +9,9 @@
       "1000-lecia",
       "Śródmieście",
       "Kmity",
-      "Staroniwa"
+      "Staroniwa",
+      "Mieszka I",
+      "Dąbrowskiego"
     ]
   },
   {
@@ -20,7 +22,8 @@
     "osiedla": [
       "Nowe Miasto",
       "Drabinianka",
-      "Zalesie"
+      "Zalesie",
+      "Paderewskiego"
     ]
   },
   {
@@ -42,7 +45,8 @@
     "osiedla": [
       "Śródmieście",
       "Staromieście",
-      "Pobitno"
+      "Pobitno",
+      "Dąbrowskiego"
     ]
   },
   {
@@ -54,7 +58,9 @@
       "Słocina",
       "Zalesie",
       "Pobitno",
-      "Staromieście"
+      "Staromieście",
+      "Mieszka I",
+      "Paderewskiego"
     ]
   }
 ]

@@ -27,6 +27,9 @@ OSIEDLA_KONTEKST = {
     "Kmity": ("zadbane osiedle w pobliżu ul. Krakowskiej, parków i punktów usługowych", (1976, 2016)),
     "1000-lecia": ("zielone, dobrze skomunikowane osiedle w niewielkiej odległości od ścisłego centrum", (1972, 2015)),
     "Staroniwa": ("dobrze skomunikowana zachodnia część miasta z szybkim wyjazdem na ul. Podkarpacką", (1980, 2024)),
+    "Mieszka I": ("dobrze skomunikowane osiedle w rejonie al. Rejtana, Millenium Hall i ul. Lwowskiej", (1980, 2024)),
+    "Paderewskiego": ("spokojne osiedle z wysokim udziałem zieleni przy ul. Paderewskiego i al. Sikorskiego", (1995, 2025)),
+    "Dąbrowskiego": ("osiedle w pasie ul. Dąbrowskiego i Podkarpackiej, blisko centrum i Politechniki Rzeszowskiej", (1975, 2022)),
 }
 
 UKLADY_1_2 = [
@@ -56,8 +59,25 @@ STANDARDY_PREMIUM = [
     "wyróżnia się nowoczesnym wykończeniem oraz wysokim standardem budynku",
 ]
 
-OSIEDLA_EKONOMICZNE = ["Baranówka", "Kmity", "1000-lecia", "Staroniwa", "Staromieście", "Pobitno"]
-OSIEDLA_PREMIUM = ["Śródmieście", "Drabinianka", "Nowe Miasto", "Słocina", "Zalesie", "Projektant (Przybyszówka)"]
+OSIEDLA_EKONOMICZNE = ["Baranówka", "Kmity", "1000-lecia", "Staroniwa", "Staromieście", "Pobitno", "Dąbrowskiego"]
+OSIEDLA_PREMIUM = ["Śródmieście", "Drabinianka", "Nowe Miasto", "Słocina", "Zalesie", "Projektant (Przybyszówka)", "Mieszka I", "Paderewskiego"]
+WAGI_OSIEDLI = {
+    "Śródmieście": 1.5,
+    "Baranówka": 1.6,
+    "Nowe Miasto": 1.4,
+    "Drabinianka": 1.3,
+    "Słocina": 1.0,
+    "Zalesie": 0.9,
+    "Pobitno": 0.7,
+    "Projektant (Przybyszówka)": 1.4,
+    "Staromieście": 1.1,
+    "Kmity": 0.6,
+    "1000-lecia": 0.9,
+    "Staroniwa": 0.6,
+    "Mieszka I": 0.45,
+    "Paderewskiego": 0.55,
+    "Dąbrowskiego": 0.4,
+}
 PROFILE_SEGMENTOW = (["ekonomiczny"] * 58) + (["standardowy"] * 107) + (["premium"] * 41)
 
 TYTULY_KAWALERKA = [
@@ -172,8 +192,13 @@ def generuj_oferty():
     img_idx = 0
 
     for segment in profile:
+        wszystkie_nazwy = [o["nazwa"] for o in osiedla_info]
+        wagi_wszystkie = [WAGI_OSIEDLI.get(n, 1.0) for n in wszystkie_nazwy]
         if segment == "ekonomiczny":
-            os_nazwa = rng.choice(OSIEDLA_EKONOMICZNE) if rng.random() < 0.75 else rng.choice(osiedla_info)["nazwa"]
+            if rng.random() < 0.75:
+                os_nazwa = rng.choices(OSIEDLA_EKONOMICZNE, weights=[WAGI_OSIEDLI.get(n, 1.0) for n in OSIEDLA_EKONOMICZNE])[0]
+            else:
+                os_nazwa = rng.choices(wszystkie_nazwy, weights=wagi_wszystkie)[0]
             osiedle = osiedla_by_name[os_nazwa]
             _, (rok_min, rok_max) = OSIEDLA_KONTEKST.get(os_nazwa, ("", (1978, 2024)))
             metraz = round(rng.uniform(26.0, 46.0), 2)
@@ -182,7 +207,10 @@ def generuj_oferty():
             rok_budowy = rng.randint(rok_min, gorny_rok)
             mnoznik_standardu = rng.uniform(0.84, 0.94)
         elif segment == "premium":
-            os_nazwa = rng.choice(OSIEDLA_PREMIUM) if rng.random() < 0.80 else rng.choice(osiedla_info)["nazwa"]
+            if rng.random() < 0.80:
+                os_nazwa = rng.choices(OSIEDLA_PREMIUM, weights=[WAGI_OSIEDLI.get(n, 1.0) for n in OSIEDLA_PREMIUM])[0]
+            else:
+                os_nazwa = rng.choices(wszystkie_nazwy, weights=wagi_wszystkie)[0]
             osiedle = osiedla_by_name[os_nazwa]
             _, (rok_min, rok_max) = OSIEDLA_KONTEKST.get(os_nazwa, ("", (1978, 2024)))
             metraz = round(rng.uniform(73.0, 102.0), 2)
@@ -191,8 +219,8 @@ def generuj_oferty():
             rok_budowy = rng.randint(dolny_rok, rok_max)
             mnoznik_standardu = rng.uniform(1.14, 1.30)
         else:
-            osiedle = rng.choice(osiedla_info)
-            os_nazwa = osiedle["nazwa"]
+            os_nazwa = rng.choices(wszystkie_nazwy, weights=wagi_wszystkie)[0]
+            osiedle = osiedla_by_name[os_nazwa]
             _, (rok_min, rok_max) = OSIEDLA_KONTEKST.get(os_nazwa, ("", (1978, 2024)))
             metraz = round(rng.uniform(47.0, 72.0), 2)
             pokoje = rng.choices([2, 3], weights=[0.45, 0.55])[0]

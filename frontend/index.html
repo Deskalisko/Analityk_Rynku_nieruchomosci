@@ -1,10 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="pl">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>app</title>
+    <title>Analityk Rynku Nieruchomości — Rzeszów</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('arn_theme');
+          var theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+          document.documentElement.dataset.theme = theme;
+          var savedLang = localStorage.getItem('arn_lang');
+          document.documentElement.lang = savedLang === 'en' ? 'en' : 'pl';
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light';
+          document.documentElement.lang = 'pl';
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

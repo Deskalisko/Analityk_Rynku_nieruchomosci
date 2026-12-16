@@ -135,7 +135,7 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    ```powershell
    docker exec -it analityk_laravel php artisan test
    ```
-4. **Przetestuj generator danych Rzeszowa w Pythonie** (generuje 220 ofert: 206 standardowych w 3 segmentach rynkowych + 14 anomalii w granicach 12 osiedli, w tym 43 bez spółdzielni, z realistycznymi opisami i sprawdzoną pulą 150 zdjęć Wikimedia przypisaną cyklicznie, i aktualizuje dane seedera Laravela):
+4. **Przetestuj generator danych Rzeszowa w Pythonie** (generuje 220 ofert: 206 standardowych w 3 segmentach rynkowych + 14 anomalii w granicach 15 osiedli, z nierównomiernym rozkładem per osiedle, z realistycznymi opisami i sprawdzoną pulą 150 zdjęć Wikimedia przypisaną cyklicznie, i aktualizuje dane seedera Laravela):
    ```powershell
    docker exec -it analityk_python python generator_ofert.py
    ```
@@ -148,7 +148,7 @@ docker compose run --rm --no-deps laravel bash -c "composer create-project larav
    docker exec -it analityk_postgres psql -U postgres -d analityk_nieruchomosci -c "SELECT (SELECT COUNT(*) FROM osiedla) AS osiedla, (SELECT COUNT(*) FROM spoldzielnie) AS spoldzielnie, (SELECT COUNT(*) FROM uzytkownicy) AS uzytkownicy, (SELECT COUNT(*) FROM ogloszenia) AS ogloszenia, (SELECT COUNT(*) FROM ulubione) AS ulubione, (SELECT COUNT(*) FROM zgloszenia_czynszu) AS zgloszenia;"
    ```
 6. **Przetestuj moduł przygotowania danych AI (`#21` — podgląd z PostgreSQL przed podpięciem pod API Flaska):**
-   - Wpisz w PowerShellu, aby sprawdzić wczytanie `220` ofert z bazy, czyszczenie braków, podział `80/20` (`176/44`), `15` cech po One-Hot Encoding oraz macierz `(220, 5)` pod klastrowanie (z wyliczaną automatycznie `cena_m2`):
+   - Wpisz w PowerShellu, aby sprawdzić wczytanie `220` ofert z bazy, czyszczenie braków, podział `80/20` (`176/44`), `18` cech po One-Hot Encoding oraz macierz `(220, 5)` pod klastrowanie (z wyliczaną automatycznie `cena_m2`):
    ```powershell
    docker exec analityk_python python preprocessing.py
    ```
@@ -638,6 +638,29 @@ curl.exe -X GET "http://localhost:8000/api/admin/uzytkownicy?rola=user&per_page=
 
 ```powershell
 curl.exe -X PATCH http://localhost:8000/api/admin/uzytkownicy/2/blokada -H "Authorization: Bearer TOKEN_ADMIN" -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"zablokowany\":true}'
+```
+
+23. **Podstawa frontendu w Reactcie, motywy i strona główna (`#49`):**
+
+Konfiguracja routingu, klienta Axios z obsługą tokenu `Bearer`, mapy Leaflet i wykresów, przełącznik motywu (`Jasny` / `Ciemny`) oraz języka (`PL` / `EN`) zapisywane w `localStorage`, a także strona główna pobierająca dane z Laravela.
+
+Wykorzystywane endpointy na stronie głównej:
+
+- `GET /api/osiedla` — obrysy GeoJSON 15 osiedli i średnie ceny za m²
+- `GET /api/ogloszenia?per_page=1` — łączna liczba aktywnych ogłoszeń (sekcja listy ofert na stronie głównej jest na razie pusta jako miejsce pod `#52`)
+- `GET /api/spoldzielnie` — tabela stawek czynszu w 5 spółdzielniach
+
+Jak sprawdzić:
+
+- Otwórz `http://localhost:5173`, sprawdź mapę osiedli, tabelę spółdzielni, karty ofert oraz przełączniki motywu i języka.
+- Uruchom sprawdzenie kodu i build w kontenerze `analityk_frontend`:
+
+```powershell
+docker exec analityk_frontend npm run lint
+```
+
+```powershell
+docker exec analityk_frontend npm run build
 ```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)

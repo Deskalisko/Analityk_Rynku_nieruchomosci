@@ -26,12 +26,13 @@ services:
       - ./laravel:/var/www/html
     environment:
       AI_SERVICE_URL: http://python:5000
+      PHP_CLI_SERVER_WORKERS: 4
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy
-    command: sh -c "if [ -f vendor/autoload.php ] && [ -f .env ]; then php artisan migrate --force && php artisan db:seed --force && ([ -L public/storage ] || php artisan storage:link); fi && php artisan serve --host=0.0.0.0 --port=8000"
+    command: sh -c "if [ ! -f vendor/autoload.php ] || [ ! -f vendor/.arn-lock ] || ! cmp -s composer.lock vendor/.arn-lock; then composer install --no-interaction --prefer-dist && cp composer.lock vendor/.arn-lock; fi && if [ -f .env ]; then php artisan migrate --force && php artisan db:seed --force && ([ -L public/storage ] || php artisan storage:link); fi && php artisan serve --host=0.0.0.0 --port=8000 --no-reload"
 
   python:
     build: ./python
@@ -49,6 +50,7 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:123@postgres:5432/analityk_nieruchomosci
     tty: true
+    command: sh -c "if [ ! -f /tmp/.arn-req ] || ! cmp -s requirements.txt /tmp/.arn-req; then pip install --no-cache-dir -r requirements.txt && cp requirements.txt /tmp/.arn-req; fi && python main.py"
 
   frontend:
     build: ./frontend
@@ -60,7 +62,7 @@ services:
       - /app/node_modules
     depends_on:
       - laravel
-    command: npm run dev -- --host 0.0.0.0 --port 5173
+    command: sh -c "if [ ! -f node_modules/.arn-lock ] || ! cmp -s package-lock.json node_modules/.arn-lock; then npm install && cp package-lock.json node_modules/.arn-lock; fi && npm run dev -- --host 0.0.0.0 --port 5173"
 
 volumes:
   pgdata:

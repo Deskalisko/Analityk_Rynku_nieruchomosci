@@ -1,0 +1,90 @@
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Powierzchnie i obramowania */
+  --bg-page: #F5F3EE;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EDE9E0;
+  --bg-grid-line: rgba(20, 24, 28, 0.035);
+  --border-default: #DDD8CE;
+  --border-strong: #C5BEB0;
+
+  /* Teksty */
+  --text-primary: #14181C;
+  --text-secondary: #5A626A;
+  --text-inverse: #FFFFFF;
+
+  /* Akcenty domenowe */
+  --accent-primary: #165B49;
+  --accent-primary-hover: #11483A;
+  --accent-primary-soft: rgba(22, 91, 73, 0.10);
+
+  --accent-rent: #B9541C;
+  --accent-rent-soft: rgba(185, 84, 28, 0.12);
+
+  /* Statusy */
+  --status-success: #165B49;
+  --status-warning: #B9541C;
+  --status-danger: #B91C1C;
+  --status-danger-soft: rgba(185, 28, 28, 0.11);
+
+  /* Segmenty AI (klastr_id) */
+  --seg-ekonomiczny: #0F766E;
+  --seg-ekonomiczny-bg: rgba(15, 118, 110, 0.11);
+  --seg-standardowy: #334155;
+  --seg-standardowy-bg: rgba(51, 65, 85, 0.11);
+  --seg-premium: #9A3412;
+  --seg-premium-bg: rgba(154, 52, 18, 0.11);
+  --seg-anomalia: #B91C1C;
+  --seg-anomalia-bg: rgba(185, 28, 28, 0.12);
+
+  /* Typografia i geometria */
+  --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --focus-ring: 0 0 0 3px rgba(22, 91, 73, 0.24);
+  --container-max: 1280px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-page: #0E1115;
+  --bg-surface: #161B22;
+  --bg-subtle: #1D242E;
+  --bg-grid-line: rgba(234, 236, 239, 0.035);
+  --border-default: #262E38;
+  --border-strong: #394452;
+
+  --text-primary: #EAECEF;
+  --text-secondary: #9BA3AE;
+  --text-inverse: #0E1115;
+
+  --accent-primary: #34D399;
+  --accent-primary-hover: #10B981;
+  --accent-primary-soft: rgba(52, 211, 153, 0.13);
+
+  --accent-rent: #F59E0B;
+  --accent-rent-soft: rgba(245, 158, 11, 0.14);
+
+  --status-success: #34D399;
+  --status-warning: #F59E0B;
+  --status-danger: #F87171;
+  --status-danger-soft: rgba(248, 113, 113, 0.14);
+
+  --seg-ekonomiczny: #2DD4BF;
+  --seg-ekonomiczny-bg: rgba(45, 212, 191, 0.13);
+  --seg-standardowy: #CBD5E1;
+  --seg-standardowy-bg: rgba(148, 163, 184, 0.14);
+  --seg-premium: #FB923C;
+  --seg-premium-bg: rgba(251, 146, 60, 0.14);
+  --seg-anomalia: #F87171;
+  --seg-anomalia-bg: rgba(248, 113, 113, 0.15);
+
+  --focus-ring: 0 0 0 3px rgba(52, 211, 153, 0.28);
+}
