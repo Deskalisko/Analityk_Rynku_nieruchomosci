@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Analityk Rynku Nieruchomości API — Kamil (#87)
   version: 1.0.0
-  description: Specyfikacja OpenAPI dla modułu Auth, TOTP 2FA, resetu hasła oraz zarządzania użytkownikami (do uzupełnienia w #87).
+  description: Specyfikacja OpenAPI dla modułu Auth, TOTP 2FA, resetu hasła oraz zarządzania użytkownikami (panel administratora).
 servers:
   - url: http://localhost:8000/api
     description: Lokalny Laravel (Docker)
@@ -10,11 +10,810 @@ tags:
   - name: Auth
     description: Rejestracja, logowanie, wylogowanie, reset hasła i TOTP 2FA
   - name: Uzytkownicy
-    description: Zarządzanie użytkownikami w panelu administratora
+    description: Zarządzanie użytkownikami w panelu administratora (SFWP, role, blokady)
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: Sanctum
-paths: {}
+  schemas:
+    UserAuthSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 2
+        name:
+          type: string
+          example: Jan Kowalski
+        email:
+          type: string
+          format: email
+          example: user@analityk.pl
+        rola:
+          type: string
+          enum: [user, admin]
+          example: user
+        totp_enabled:
+          type: boolean
+          example: false
+    UserAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 2
+        name:
+          type: string
+          example: Jan Kowalski
+        email:
+          type: string
+          format: email
+          example: user@analityk.pl
+        rola:
+          type: string
+          enum: [user, admin]
+          example: user
+        zablokowany:
+          type: boolean
+          example: false
+        totp_enabled:
+          type: boolean
+          example: false
+        ogloszenia_count:
+          type: integer
+          example: 14
+        ulubione_count:
+          type: integer
+          example: 4
+        zgloszenia_czynszu_count:
+          type: integer
+          example: 2
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    RegisterRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+        - password_confirmation
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          example: Jan Nowak
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: jan.nowak@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: Haslo123!
+        password_confirmation:
+          type: string
+          format: password
+          minLength: 8
+          example: Haslo123!
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@analityk.pl
+        password:
+          type: string
+          format: password
+          example: Admin123!
+        totp_code:
+          type: string
+          nullable: true
+          minLength: 6
+          maxLength: 6
+          pattern: '^\d{6}$'
+          example: '123456'
+          description: 6-cyfrowy kod z aplikacji uwierzytelniającej (wymagany, gdy użytkownik ma aktywne 2FA)
+    AuthSuccessResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Zalogowano pomyślnie.
+        user:
+          $ref: '#/components/schemas/UserAuthSummary'
+        token:
+          type: string
+          example: 1|aBcDeFgHiJkLmNoPqRsTuVwXyZ123456
+    LoginTwoFactorRequiredResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Wymagany 6-cyfrowy kod uwierzytelniający TOTP.
+        requires_2fa:
+          type: boolean
+          example: true
+    ForgotPasswordRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@analityk.pl
+    ResetPasswordRequest:
+      type: object
+      required:
+        - token
+        - email
+        - password
+        - password_confirmation
+      properties:
+        token:
+          type: string
+          example: 64-znakowy-token-z-maila-lub-logu
+        email:
+          type: string
+          format: email
+          example: user@analityk.pl
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: NoweHaslo123!
+        password_confirmation:
+          type: string
+          format: password
+          minLength: 8
+          example: NoweHaslo123!
+    TotpSetupResponse:
+      type: object
+      properties:
+        secret:
+          type: string
+          example: JBSWY3DPEHPK3PXP
+        qr_code_url:
+          type: string
+          example: otpauth://totp/AnalitykNieruchomosci:user%40analityk.pl?secret=JBSWY3DPEHPK3PXP&issuer=AnalitykNieruchomosci
+    VerifyTotpRequest:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          pattern: '^\d{6}$'
+          example: '123456'
+    AdminUserStoreRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+        - password_confirmation
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          example: Anna Kowalska
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: anna.nowa@analityk.pl
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: User123!
+        password_confirmation:
+          type: string
+          format: password
+          minLength: 8
+          example: User123!
+        rola:
+          type: string
+          enum: [user, admin]
+          default: user
+          example: user
+        zablokowany:
+          type: boolean
+          default: false
+          example: false
+    AdminUserUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          example: Jan Kowalski
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: user@analityk.pl
+        password:
+          type: string
+          format: password
+          nullable: true
+          minLength: 8
+          example: NoweHaslo123!
+        password_confirmation:
+          type: string
+          format: password
+          nullable: true
+          minLength: 8
+          example: NoweHaslo123!
+        rola:
+          type: string
+          enum: [user, admin]
+          example: user
+        zablokowany:
+          type: boolean
+          example: false
+    AdminUserRoleRequest:
+      type: object
+      required:
+        - rola
+      properties:
+        rola:
+          type: string
+          enum: [user, admin]
+          example: admin
+    AdminUserBlockRequest:
+      type: object
+      required:
+        - zablokowany
+      properties:
+        zablokowany:
+          type: boolean
+          example: true
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Operacja zakończona sukcesem.
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+          example: The given data was invalid.
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Rejestracja nowego konta użytkownika
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Rejestracja zakończona sukcesem (zwraca dane użytkownika oraz token Bearer)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccessResponse'
+        '422':
+          description: Błąd walidacji danych (np. zajęty e-mail lub za krótkie hasło)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Logowanie użytkownika (z opcjonalnym kodem TOTP 2FA)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Zalogowano pomyślnie (zwraca dane użytkownika i token Sanctum)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccessResponse'
+        '202':
+          description: Poprawne hasło, ale konto wymaga podania 6-cyfrowego kodu TOTP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginTwoFactorRequiredResponse'
+        '401':
+          description: Nieprawidłowy adres e-mail lub hasło
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Konto zostało zablokowane przez administratora
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Błąd walidacji lub nieprawidłowy kod TOTP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Wylogowanie i unieważnienie bieżącego tokenu Bearer
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Wylogowano pomyślnie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          description: Brak uwierzytelnienia
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Wygenerowanie tokenu resetu hasła dla niezalogowanego użytkownika
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '200':
+          description: Wysłano instrukcję resetu hasła (w środowisku local zwraca także dev_token i dev_link oraz zapisuje w laravel.log)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  dev_token:
+                    type: string
+                    nullable: true
+                  dev_link:
+                    type: string
+                    nullable: true
+        '422':
+          description: Nieprawidłowy format adresu e-mail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Ustawienie nowego hasła na podstawie tokenu resetującego
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Hasło zostało pomyślnie zmienione i unieważniono poprzednie sesje
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Nieprawidłowy, wygasły token lub błąd walidacji hasła
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /auth/totp/setup:
+    post:
+      tags: [Auth]
+      summary: Wygenerowanie sekretu TOTP oraz linku QR (otpauth://totp/...)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Sekret Base32 oraz URI QR do zeskanowania w Google Authenticator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpSetupResponse'
+        '400':
+          description: Uwierzytelnianie dwuskładnikowe jest już aktywne
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          description: Brak uwierzytelnienia
+  /auth/totp/enable:
+    post:
+      tags: [Auth]
+      summary: Aktywacja TOTP 2FA po weryfikacji pierwszego 6-cyfrowego kodu
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyTotpRequest'
+      responses:
+        '200':
+          description: Uwierzytelnianie dwuskładnikowe zostało aktywowane
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  totp_enabled:
+                    type: boolean
+                    example: true
+        '400':
+          description: Brak wygenerowanego sekretu lub 2FA jest już aktywne
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          description: Brak uwierzytelnienia
+        '422':
+          description: Nieprawidłowy 6-cyfrowy kod TOTP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /auth/totp/disable:
+    post:
+      tags: [Auth]
+      summary: Wyłączenie TOTP 2FA po potwierdzeniu kodem z aplikacji
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyTotpRequest'
+      responses:
+        '200':
+          description: Uwierzytelnianie dwuskładnikowe zostało wyłączone
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  totp_enabled:
+                    type: boolean
+                    example: false
+        '400':
+          description: Uwierzytelnianie 2FA nie jest aktywne
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          description: Brak uwierzytelnienia
+        '422':
+          description: Nieprawidłowy kod weryfikacyjny
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /admin/uzytkownicy:
+    get:
+      tags: [Uzytkownicy]
+      summary: Lista użytkowników z backendowym SFWP (tylko admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: rola
+          in: query
+          schema:
+            type: string
+            enum: [user, admin]
+          description: Filtrowanie po roli użytkownika
+        - name: zablokowany
+          in: query
+          schema:
+            type: boolean
+          description: Filtrowanie po statusie blokady konta
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description: Wyszukiwanie po imieniu/nazwisku lub adresie e-mail
+        - name: szukaj
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description: Alias parametru q
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            enum: [id, name, email, rola, zablokowany, created_at]
+            default: id
+        - name: sort_dir
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 15
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Paginowana lista użytkowników
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserAdmin'
+                  links:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '422':
+          description: Błąd walidacji parametrów zapytania
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+    post:
+      tags: [Uzytkownicy]
+      summary: Utworzenie nowego konta użytkownika przez administratora
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserStoreRequest'
+      responses:
+        '201':
+          description: Utworzono nowego użytkownika
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UserAdmin'
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '422':
+          description: Błąd walidacji danych
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /admin/uzytkownicy/{uzytkownik}:
+    parameters:
+      - name: uzytkownik
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID użytkownika
+    get:
+      tags: [Uzytkownicy]
+      summary: Szczegóły użytkownika wraz z licznikami aktywności (tylko admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Dane użytkownika
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UserAdmin'
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '404':
+          description: Nie znaleziono użytkownika
+    put:
+      tags: [Uzytkownicy]
+      summary: Pełna lub częściowa edycja danych użytkownika (tylko admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserUpdateRequest'
+      responses:
+        '200':
+          description: Zaktualizowano dane użytkownika
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UserAdmin'
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '404':
+          description: Nie znaleziono użytkownika
+        '422':
+          description: Błąd walidacji lub próba degradacji/blokady własnego konta admina
+    patch:
+      tags: [Uzytkownicy]
+      summary: Częściowa edycja danych użytkownika (tylko admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserUpdateRequest'
+      responses:
+        '200':
+          description: Zaktualizowano dane użytkownika
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '404':
+          description: Nie znaleziono użytkownika
+        '422':
+          description: Błąd walidacji
+    delete:
+      tags: [Uzytkownicy]
+      summary: Usunięcie użytkownika (tylko admin, z blokadą usunięcia własnego konta)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Usunięto użytkownika
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '404':
+          description: Nie znaleziono użytkownika
+        '422':
+          description: Próba usunięcia własnego konta administratora
+  /admin/uzytkownicy/{uzytkownik}/rola:
+    parameters:
+      - name: uzytkownik
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID użytkownika
+    patch:
+      tags: [Uzytkownicy]
+      summary: Zmiana roli użytkownika (admin / user)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserRoleRequest'
+      responses:
+        '200':
+          description: Zaktualizowano rolę użytkownika
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UserAdmin'
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '404':
+          description: Nie znaleziono użytkownika
+        '422':
+          description: Błąd walidacji lub próba zmiany własnej roli administratora
+  /admin/uzytkownicy/{uzytkownik}/blokada:
+    parameters:
+      - name: uzytkownik
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID użytkownika
+    patch:
+      tags: [Uzytkownicy]
+      summary: Zablokowanie lub odblokowanie konta użytkownika (z unieważnieniem tokenów)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserBlockRequest'
+      responses:
+        '200':
+          description: Zmieniono status blokady konta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UserAdmin'
+        '401':
+          description: Brak uwierzytelnienia
+        '403':
+          description: Brak uprawnień administratora
+        '404':
+          description: Nie znaleziono użytkownika
+        '422':
+          description: Błąd walidacji lub próba zablokowania własnego konta administratora
