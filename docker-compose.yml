@@ -24,6 +24,7 @@ services:
       - "8000:8000"
     volumes:
       - ./laravel:/var/www/html
+      - laravel_vendor:/var/www/html/vendor
     environment:
       AI_SERVICE_URL: http://python:5000
       PHP_CLI_SERVER_WORKERS: 4
@@ -66,3 +67,4 @@ services:
 
 volumes:
   pgdata:
+  laravel_vendor:

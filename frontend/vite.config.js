@@ -9,6 +9,18 @@ export default defineConfig({
     port: 5173,
     watch: {
       usePolling: true,
+      interval: 500,
     },
+  },
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-router-dom',
+      'axios',
+      'lucide-react',
+      'leaflet',
+      'react-leaflet',
+    ],
   },
 })

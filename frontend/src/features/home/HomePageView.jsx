@@ -1,14 +1,19 @@
 import { ArrowRight, Calculator, Map } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { fetchOgloszenia, fetchOsiedla, fetchSpoldzielnie } from '../../api/endpoints'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { Skeleton } from '../../components/ui/Skeleton'
 import { StatTile } from '../../components/ui/StatTile'
 import { useLanguage } from '../../context/useLanguage'
 import { formatPricePerM2 } from '../../utils/formatters'
 import { CooperativesTable } from './CooperativesTable'
-import { RzeszowOverviewMap } from './RzeszowOverviewMap'
+import { HomePageSkeleton } from './HomePageSkeleton'
+
+const RzeszowOverviewMap = lazy(() =>
+  import('./RzeszowOverviewMap').then((m) => ({ default: m.RzeszowOverviewMap }))
+)
 
 const CACHE_TTL_MS = 60_000
 let homeCache = null
@@ -96,18 +101,6 @@ export function HomePageView() {
     return () => controller.abort()
   }, [fetchAll])
 
-  if (state.loading) {
-    return (
-      <Card>
-        <EmptyState
-          variant="loading"
-          title={t('home.loadingTitle')}
-          description={t('home.loadingDesc')}
-        />
-      </Card>
-    )
-  }
-
   if (state.error) {
     return (
       <Card>
@@ -146,67 +139,79 @@ export function HomePageView() {
         </div>
       </section>
 
-      <section className="arn-stats-grid" aria-label={t('home.statsAria')}>
-        <StatTile
-          label={t('home.statOffersLabel')}
-          value={state.totalOffers ?? '—'}
-          meta={t('home.statOffersMeta')}
-        />
-        <StatTile
-          label={t('home.statDistrictsLabel')}
-          value={state.osiedla.length}
-          meta={t('home.statDistrictsMeta')}
-        />
-        <StatTile
-          label={t('home.statAvgLabel')}
-          value={formatPricePerM2(sredniaCenaM2)}
-          meta={`${t('home.statAvgMetaPrefix')} ${state.osiedla.length} ${t('home.statAvgMetaSuffix')}`}
-        />
-        <StatTile
-          label={t('home.statCoopsLabel')}
-          value={state.spoldzielnie.length}
-          meta={t('home.statCoopsMeta')}
-        />
-      </section>
+      {state.loading ? (
+        <HomePageSkeleton label={t('home.loadingTitle')} />
+      ) : (
+        <>
+          <section className="arn-stats-grid" aria-label={t('home.statsAria')}>
+            <StatTile
+              label={t('home.statOffersLabel')}
+              value={state.totalOffers ?? '—'}
+              meta={t('home.statOffersMeta')}
+            />
+            <StatTile
+              label={t('home.statDistrictsLabel')}
+              value={state.osiedla.length}
+              meta={t('home.statDistrictsMeta')}
+            />
+            <StatTile
+              label={t('home.statAvgLabel')}
+              value={formatPricePerM2(sredniaCenaM2)}
+              meta={`${t('home.statAvgMetaPrefix')} ${state.osiedla.length} ${t('home.statAvgMetaSuffix')}`}
+            />
+            <StatTile
+              label={t('home.statCoopsLabel')}
+              value={state.spoldzielnie.length}
+              meta={t('home.statCoopsMeta')}
+            />
+          </section>
 
-      <section className="arn-bento-main">
-        <Card
-          title={t('home.mapCardTitle')}
-          subtitle={t('home.mapCardSub')}
-          action={
-            <Button variant="ghost" size="sm" to="/mapa">
-              {t('home.fullMapBtn')}
-              <ArrowRight size={15} aria-hidden="true" />
-            </Button>
-          }
-        >
-          <RzeszowOverviewMap osiedla={state.osiedla} />
-        </Card>
+          <section className="arn-bento-main">
+            <Card
+              title={t('home.mapCardTitle')}
+              subtitle={t('home.mapCardSub')}
+              action={
+                <Button variant="ghost" size="sm" to="/mapa">
+                  {t('home.fullMapBtn')}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Button>
+              }
+            >
+              <Suspense
+                fallback={
+                  <Skeleton className="arn-skeleton-map" width="100%" height="360px" />
+                }
+              >
+                <RzeszowOverviewMap osiedla={state.osiedla} />
+              </Suspense>
+            </Card>
 
-        <Card
-          title={t('home.coopsCardTitle')}
-          subtitle={t('home.coopsCardSub')}
-        >
-          <CooperativesTable spoldzielnie={state.spoldzielnie} />
-        </Card>
-      </section>
+            <Card
+              title={t('home.coopsCardTitle')}
+              subtitle={t('home.coopsCardSub')}
+            >
+              <CooperativesTable spoldzielnie={state.spoldzielnie} />
+            </Card>
+          </section>
 
-      <Card
-        title={t('home.listingsTitle')}
-        subtitle={t('home.listingsSub')}
-        action={
-          <Button variant="secondary" size="sm" to="/oferty">
-            {t('home.allListingsBtn')}
-            <ArrowRight size={15} aria-hidden="true" />
-          </Button>
-        }
-      >
-        <EmptyState
-          variant="empty"
-          title={t('home.listingsPlaceholderTitle')}
-          description={t('home.listingsPlaceholderDesc')}
-        />
-      </Card>
+          <Card
+            title={t('home.listingsTitle')}
+            subtitle={t('home.listingsSub')}
+            action={
+              <Button variant="secondary" size="sm" to="/oferty">
+                {t('home.allListingsBtn')}
+                <ArrowRight size={15} aria-hidden="true" />
+              </Button>
+            }
+          >
+            <EmptyState
+              variant="empty"
+              title={t('home.listingsPlaceholderTitle')}
+              description={t('home.listingsPlaceholderDesc')}
+            />
+          </Card>
+        </>
+      )}
     </div>
   )
 }
