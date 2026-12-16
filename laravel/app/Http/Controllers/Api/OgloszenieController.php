@@ -10,6 +10,7 @@ use App\Http\Requests\UploadOgloszenieObrazekRequest;
 use App\Http\Resources\OgloszenieResource;
 use App\Models\Ogloszenie;
 use App\Models\Osiedle;
+use App\Services\AiWycenaService;
 use App\Services\WykrywanieZmianyCzynszuService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,13 +19,13 @@ use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 class OgloszenieController extends Controller
 {
     public function __construct(
-        private readonly WykrywanieZmianyCzynszuService $wykrywanieCzynszu
+        private readonly WykrywanieZmianyCzynszuService $wykrywanieCzynszu,
+        private readonly AiWycenaService $aiWycena
     ) {}
 
     public function index(OgloszenieIndexRequest $request): AnonymousResourceCollection
@@ -137,7 +138,15 @@ class OgloszenieController extends Controller
             'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
         ]);
 
-        $ogloszenie->setAttribute('fcm_analiza', $this->pobierzAnalizeFcm($ogloszenie));
+        $ogloszenie->setAttribute(
+            'fcm_analiza',
+            $this->aiWycena->przypiszKlasterBezpiecznie(
+                metraz: (float) $ogloszenie->metraz,
+                cena: (float) $ogloszenie->cena,
+                liczbaPokoi: (int) $ogloszenie->liczba_pokoi,
+                czynsz: $ogloszenie->czynsz !== null ? (float) $ogloszenie->czynsz : null,
+            )
+        );
 
         return new OgloszenieResource($ogloszenie);
     }
@@ -159,7 +168,69 @@ class OgloszenieController extends Controller
             $dane['obrazek'] = $this->zapiszObrazek($request->file('obrazek'));
         }
 
+        $czynsz = array_key_exists('czynsz', $validated) && $validated['czynsz'] !== null
+            ? (float) $validated['czynsz']
+            : null;
+
+        $wycenaAi = $this->aiWycena->wycenBezpiecznie(
+            metraz: (float) $validated['metraz'],
+            liczbaPokoi: (int) $validated['liczba_pokoi'],
+            osiedleNazwa: $osiedle->nazwa,
+            czynsz: $czynsz,
+        );
+        if ($wycenaAi !== null && isset($wycenaAi['sugerowana_cena'])) {
+            $dane['sugerowana_cena_ai'] = (float) $wycenaAi['sugerowana_cena'];
+        }
+
+        $klasterAi = $this->aiWycena->przypiszKlasterBezpiecznie(
+            metraz: (float) $validated['metraz'],
+            cena: (float) $validated['cena'],
+            liczbaPokoi: (int) $validated['liczba_pokoi'],
+            czynsz: $czynsz,
+        );
+        if ($klasterAi !== null && array_key_exists('klastr_id', $klasterAi) && $klasterAi['klastr_id'] !== null) {
+            $dane['klastr_id'] = (int) $klasterAi['klastr_id'];
+        }
+
         $ogloszenie = Ogloszenie::create($dane);
+        $przeliczWycene = $ogloszenie->sugerowana_cena_ai === null
+            || count(array_intersect(array_keys($dane), ['osiedle_id', 'metraz', 'liczba_pokoi', 'czynsz'])) > 0;
+        $przeliczKlaster = $ogloszenie->klastr_id === null
+            || count(array_intersect(array_keys($dane), ['cena', 'metraz', 'liczba_pokoi', 'czynsz'])) > 0;
+
+        $czynszPo = $ogloszenie->czynsz !== null ? (float) $ogloszenie->czynsz : null;
+
+        if ($przeliczWycene) {
+            $osiedleNazwa = $ogloszenie->osiedle?->nazwa ?? Osiedle::find($ogloszenie->osiedle_id)?->nazwa;
+            if ($osiedleNazwa) {
+                $wycenaAi = $this->aiWycena->wycenBezpiecznie(
+                    metraz: (float) $ogloszenie->metraz,
+                    liczbaPokoi: (int) $ogloszenie->liczba_pokoi,
+                    osiedleNazwa: $osiedleNazwa,
+                    czynsz: $czynszPo,
+                );
+                if ($wycenaAi !== null && isset($wycenaAi['sugerowana_cena'])) {
+                    $ogloszenie->sugerowana_cena_ai = (float) $wycenaAi['sugerowana_cena'];
+                }
+            }
+        }
+
+        if ($przeliczKlaster) {
+            $klasterAi = $this->aiWycena->przypiszKlasterBezpiecznie(
+                metraz: (float) $ogloszenie->metraz,
+                cena: (float) $ogloszenie->cena,
+                liczbaPokoi: (int) $ogloszenie->liczba_pokoi,
+                czynsz: $czynszPo,
+            );
+            if ($klasterAi !== null && array_key_exists('klastr_id', $klasterAi) && $klasterAi['klastr_id'] !== null) {
+                $ogloszenie->klastr_id = (int) $klasterAi['klastr_id'];
+            }
+        }
+
+        if ($ogloszenie->isDirty()) {
+            $ogloszenie->save();
+        }
+
         $wykrycie = $this->wykrywanieCzynszu->sprawdzIZglos($ogloszenie, $request->user()->id);
 
         $ogloszenie->load([
@@ -195,6 +266,44 @@ class OgloszenieController extends Controller
             if (array_key_exists('obrazek', $dane) && $dane['obrazek'] !== $staryObrazek) {
                 $this->usunLokalnyObrazek($staryObrazek);
             }
+        }
+
+        $przeliczWycene = $ogloszenie->sugerowana_cena_ai === null
+            || count(array_intersect(array_keys($dane), ['osiedle_id', 'metraz', 'liczba_pokoi', 'czynsz'])) > 0;
+        $przeliczKlaster = $ogloszenie->klastr_id === null
+            || count(array_intersect(array_keys($dane), ['cena', 'metraz', 'liczba_pokoi', 'czynsz'])) > 0;
+
+        $czynszPo = $ogloszenie->czynsz !== null ? (float) $ogloszenie->czynsz : null;
+
+        if ($przeliczWycene) {
+            $osiedleNazwa = $ogloszenie->osiedle?->nazwa ?? Osiedle::find($ogloszenie->osiedle_id)?->nazwa;
+            if ($osiedleNazwa) {
+                $wycenaAi = $this->aiWycena->wycenBezpiecznie(
+                    metraz: (float) $ogloszenie->metraz,
+                    liczbaPokoi: (int) $ogloszenie->liczba_pokoi,
+                    osiedleNazwa: $osiedleNazwa,
+                    czynsz: $czynszPo,
+                );
+                if ($wycenaAi !== null && isset($wycenaAi['sugerowana_cena'])) {
+                    $ogloszenie->sugerowana_cena_ai = (float) $wycenaAi['sugerowana_cena'];
+                }
+            }
+        }
+
+        if ($przeliczKlaster) {
+            $klasterAi = $this->aiWycena->przypiszKlasterBezpiecznie(
+                metraz: (float) $ogloszenie->metraz,
+                cena: (float) $ogloszenie->cena,
+                liczbaPokoi: (int) $ogloszenie->liczba_pokoi,
+                czynsz: $czynszPo,
+            );
+            if ($klasterAi !== null && array_key_exists('klastr_id', $klasterAi) && $klasterAi['klastr_id'] !== null) {
+                $ogloszenie->klastr_id = (int) $klasterAi['klastr_id'];
+            }
+        }
+
+        if ($ogloszenie->isDirty()) {
+            $ogloszenie->save();
         }
 
         $wykrycie = $this->wykrywanieCzynszu->sprawdzIZglos($ogloszenie, $request->user()->id);
@@ -280,47 +389,5 @@ class OgloszenieController extends Controller
         }
 
         Storage::disk('public')->delete($sciezka);
-    }
-
-    private function pobierzAnalizeFcm(Ogloszenie $ogloszenie): ?array
-    {
-        $aiBaseUrl = rtrim((string) config('services.ai.url', 'http://python:5000'), '/');
-
-        $payload = [
-            'metraz' => (float) $ogloszenie->metraz,
-            'cena' => (float) $ogloszenie->cena,
-            'liczba_pokoi' => (int) $ogloszenie->liczba_pokoi,
-        ];
-
-        if ($ogloszenie->czynsz !== null) {
-            $payload['czynsz'] = (float) $ogloszenie->czynsz;
-        }
-
-        try {
-            $response = Http::timeout(5)
-                ->acceptJson()
-                ->post("{$aiBaseUrl}/api/ai/assign-cluster", $payload);
-
-            if ($response->failed()) {
-                return null;
-            }
-
-            $json = $response->json();
-            if (! is_array($json)) {
-                return null;
-            }
-
-            return [
-                'klastr_id' => $json['klastr_id'] ?? null,
-                'nazwa_klastra' => $json['nazwa_klastra'] ?? null,
-                'czy_anomalia' => $json['czy_anomalia'] ?? false,
-                'czy_graniczna' => $json['czy_graniczna'] ?? false,
-                'pewnosc_fcm' => $json['pewnosc_fcm'] ?? null,
-                'przynaleznosci' => $json['przynaleznosci'] ?? null,
-                'przynaleznosci_proc' => $json['przynaleznosci_proc'] ?? null,
-            ];
-        } catch (\Throwable) {
-            return null;
-        }
     }
 }

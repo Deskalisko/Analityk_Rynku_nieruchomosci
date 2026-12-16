@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\OgloszenieController;
 use App\Http\Controllers\Api\OsiedleController;
 use App\Http\Controllers\Api\SpoldzielniaController;
+use App\Http\Controllers\Api\WycenaController;
 use App\Http\Controllers\Api\ZgloszenieCzynszuController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,8 @@ Route::get('/osiedla/{osiedle}/ogloszenia', [OsiedleController::class, 'ogloszen
 Route::apiResource('ogloszenia', OgloszenieController::class)
     ->only(['index', 'show'])
     ->parameters(['ogloszenia' => 'ogloszenie']);
+
+Route::post('/wycena', [WycenaController::class, 'wycen']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', function (Request $request) {

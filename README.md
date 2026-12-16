@@ -22,37 +22,29 @@
 
 ## 2. Pierwsze uruchomienie na nowym komputerze (po `git clone`)
 
-Uruchom Docker Desktop wykonaj kolejno w katalogu projektu:
-
-1. **Utwórz plik `.env` dla Laravela** (nie jest trzymany w repozytorium):
+Uruchom Docker Desktop i wykonaj kolejno w katalogu projektu:
+1. **Utwórz plik `.env` dla Laravela** (nie jest trzymany w repozytorium — `laravel\.env.example` ma już skonfigurowany PostgreSQL z Dockera):
 
    ```powershell
    copy laravel\.env.example laravel\.env
    ```
 
-   Upewnij się, że w `laravel\.env` masz ustawioną bazę PostgreSQL z Dockera:
-
-   ```env
-   DB_CONNECTION=pgsql
-   DB_HOST=postgres
-   DB_PORT=5432
-   DB_DATABASE=analityk_nieruchomosci
-   DB_USERNAME=postgres
-   DB_PASSWORD=123
-   ```
-
-2. **Zbuduj i uruchom wszystkie kontenery:**
+2. **Zbuduj i uruchom wszystkie kontenery** (przy pierwszym starcie kontenery automatycznie instalują `vendor/`, `node_modules/`, paczki Pythona oraz wykonują migracje, seedy i `storage:link` — odczekaj ok. 1–2 min):
 
    ```powershell
    docker compose up -d --build
    ```
 
-3. **Zainstaluj zależności Laravela (`vendor/`), wygeneruj klucz i uruchom migracje + seedy:**
+3. **Wygeneruj klucz aplikacji Laravela (`APP_KEY`):**
 
    ```powershell
-   docker exec -it analityk_laravel composer install
-   docker exec -it analityk_laravel php artisan key:generate
-   docker exec -it analityk_laravel php artisan migrate --seed
+   docker exec analityk_laravel php artisan key:generate
+   ```
+
+   *(Opcjonalnie po `git pull`, jeśli doszły nowe paczki w `frontend/package.json` i strona nie wstaje):*
+
+   ```powershell
+   docker compose up -d --build --renew-anon-volumes frontend
    ```
 
 4. **Adresy lokalne po uruchomieniu:**
@@ -693,6 +685,26 @@ docker exec analityk_frontend npm run lint
 
 ```powershell
 docker exec analityk_frontend npm run build
+```
+
+25. **Kalkulator wyceny AI i automatyczna wycena ofert (`#39`):**
+
+Wycena mieszkania przez Flask AI dla gościa oraz automatyczne uzupełnianie `sugerowana_cena_ai` i `klastr_id` przy dodawaniu i edycji oferty.
+
+Endpointy:
+- `POST /api/wycena` — wycena po `metraz`, `liczba_pokoi`, `osiedle_id` lub `osiedle` (opcjonalnie `czynsz` i `model`); zwraca prognozę, porównanie modeli i różnicę względem średniej osiedla
+- `POST /api/ogloszenia` i `PUT /api/ogloszenia/{ogloszenie}` — zapisują `sugerowana_cena_ai` i `klastr_id` z Flaska
+
+Jak sprawdzić:
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:8000/api/wycena -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes('{"metraz":55,"liczba_pokoi":3,"osiedle_id":2}')) | ConvertTo-Json -Depth 4
+```
+
+- Test walidacji błędnych danych (`HTTP 422`):
+
+```powershell
+curl.exe -i -X POST http://localhost:8000/api/wycena -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"metraz\":-10,\"liczba_pokoi\":0}'
 ```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)
