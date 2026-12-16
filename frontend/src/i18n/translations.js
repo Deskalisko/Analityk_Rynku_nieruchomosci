@@ -57,10 +57,64 @@ export const translations = {
       apiEndpoints: 'Endpointy API:',
       checkingSession: 'Sprawdzanie sesji...',
       checkingPermissions: 'Trwa weryfikacja uprawnień konta.',
+      loadingAction: 'Przetwarzanie...',
+      reloadPage: 'Odśwież stronę',
+      goToLogin: 'Przejdź do logowania',
+      validationSummaryTitle: 'Błędy walidacji formularza',
       forbiddenTitle: '403 — Brak uprawnień administratora',
       forbiddenSubtitle: 'Ta sekcja jest dostępna wyłącznie dla konta z rolą admin.',
       notFoundTitle: '404 — Nie znaleziono strony',
       notFoundSubtitle: 'Podany adres nie odpowiada żadnemu widokowi aplikacji.',
+    },
+    httpErrors: {
+      400: {
+        title: 'Nieprawidłowe żądanie',
+        desc: 'Przesłane dane nie mają poprawnego formatu lub brakuje wymaganych parametrów.',
+      },
+      401: {
+        title: 'Wymagane logowanie',
+        desc: 'Twoja sesja wygasła albo nie jesteś zalogowany. Zaloguj się ponownie, aby przejść dalej.',
+      },
+      403: {
+        title: 'Brak uprawnień',
+        desc: 'Twoje konto nie ma dostępu do tej sekcji lub zasobu.',
+      },
+      404: {
+        title: 'Nie znaleziono strony',
+        desc: 'Sprawdź adres URL albo wróć do głównego przeglądu rynku.',
+      },
+      405: {
+        title: 'Niedozwolona metoda żądania',
+        desc: 'Ten adres nie obsługuje użytej metody HTTP.',
+      },
+      413: {
+        title: 'Zbyt duży rozmiar danych',
+        desc: 'Przesłany plik lub treść żądania przekracza dopuszczalny limit serwera.',
+      },
+      422: {
+        title: 'Niepoprawne dane formularza',
+        desc: 'Serwer odrzucił wysłane pola. Popraw wskazane komunikaty i wyślij formularz ponownie.',
+      },
+      429: {
+        title: 'Zbyt wiele żądań',
+        desc: 'Przekroczono limit prób w krótkim czasie. Odczekaj chwilę i spróbuj ponownie.',
+      },
+      500: {
+        title: 'Błąd serwera lub aplikacji',
+        desc: 'Wystąpił nieoczekiwany błąd po stronie serwera albo podczas renderowania widoku.',
+      },
+      502: {
+        title: 'Błąd bramy (502)',
+        desc: 'Serwer pośredniczący otrzymał nieprawidłową odpowiedź od usługi docelowej.',
+      },
+      503: {
+        title: 'Usługa chwilowo niedostępna',
+        desc: 'API lub mikroserwis AI nie odpowiada. Sprawdź działanie usług i spróbuj ponownie za chwilę.',
+      },
+      504: {
+        title: 'Przekroczono czas odpowiedzi',
+        desc: 'Serwer nie otrzymał odpowiedzi na czas. Odśwież widok lub spróbuj ponownie.',
+      },
     },
     home: {
       loadingTitle: 'Ładowanie danych rynku Rzeszowa...',
@@ -212,10 +266,64 @@ export const translations = {
       apiEndpoints: 'API endpoints:',
       checkingSession: 'Checking session...',
       checkingPermissions: 'Verifying account permissions.',
+      loadingAction: 'Processing...',
+      reloadPage: 'Reload page',
+      goToLogin: 'Go to sign in',
+      validationSummaryTitle: 'Form validation errors',
       forbiddenTitle: '403 — Administrator access required',
       forbiddenSubtitle: 'This section is restricted to accounts with the admin role.',
       notFoundTitle: '404 — Page not found',
       notFoundSubtitle: 'The requested URL does not match any application view.',
+    },
+    httpErrors: {
+      400: {
+        title: 'Bad request',
+        desc: 'The submitted data format is invalid or required parameters are missing.',
+      },
+      401: {
+        title: 'Authentication required',
+        desc: 'Your session has expired or you are not signed in. Sign in again to continue.',
+      },
+      403: {
+        title: 'Access denied',
+        desc: 'Your account does not have permission to view this section or resource.',
+      },
+      404: {
+        title: 'Page not found',
+        desc: 'Check the URL or return to the main market overview.',
+      },
+      405: {
+        title: 'Method not allowed',
+        desc: 'This endpoint does not support the HTTP method used.',
+      },
+      413: {
+        title: 'Payload too large',
+        desc: 'The uploaded file or request body exceeds the server size limit.',
+      },
+      422: {
+        title: 'Validation failed',
+        desc: 'The server rejected the submitted fields. Fix the highlighted issues and submit again.',
+      },
+      429: {
+        title: 'Too many requests',
+        desc: 'Rate limit exceeded. Wait a moment and try again.',
+      },
+      500: {
+        title: 'Server or application error',
+        desc: 'An unexpected error occurred on the server or while rendering this view.',
+      },
+      502: {
+        title: 'Bad gateway',
+        desc: 'The upstream service returned an invalid response.',
+      },
+      503: {
+        title: 'Service unavailable',
+        desc: 'The API or AI microservice is temporarily unavailable. Try again in a moment.',
+      },
+      504: {
+        title: 'Gateway timeout',
+        desc: 'The server did not receive a timely response. Reload or try again.',
+      },
     },
     home: {
       loadingTitle: 'Loading Rzeszów market data...',

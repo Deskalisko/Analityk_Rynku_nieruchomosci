@@ -1,9 +1,9 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import { useLanguage } from '../../context/useLanguage'
-import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { EmptyState } from '../ui/EmptyState'
+import { HttpErrorView } from '../ui/HttpErrorView'
 
 export function ProtectedRoute({ requireAdmin = false }) {
   const { loading, isAuthenticated, isAdmin } = useAuth()
@@ -27,16 +27,7 @@ export function ProtectedRoute({ requireAdmin = false }) {
   }
 
   if (requireAdmin && !isAdmin) {
-    return (
-      <Card
-        title={t('common.forbiddenTitle')}
-        subtitle={t('common.forbiddenSubtitle')}
-      >
-        <Button variant="secondary" to="/">
-          {t('common.backHome')}
-        </Button>
-      </Card>
-    )
+    return <HttpErrorView code={403} />
   }
 
   return <Outlet />

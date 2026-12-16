@@ -33,3 +33,4 @@ dominik -> poprawki- ukrycie nieaktywnych ogloszen, blokada IDOR zgloszen czynsz
 dominik -> #40 automatyczne wykrywanie zmian czynszu przy zapisie/edycji ogloszenia + dbdiagram.io
 kamil -> #42 CRUD uzytkownikow w panelu admina (migracja zablokowany, UserPolicy, SFWP, zmiana roli, blokada logowania/tokenow, ochrona wlasnego konta admina, testy Feature i README.md)
 dominik -> #49 setup Reacta (router, axios, leaflet, chart.js), jasny/ciemny motyw, przelacznik jezyka PL/EN, wspolne UI, strona glowna podpieta pod API oraz auto-sync paczek w docker-compose.yml
+dominik -> #50 widoki bledow HTTP (400/401/403/404/405/413/422/429/500/502/503/504), ErrorBoundary, loadery z blokada klikania, ValidationErrors i Form z noValidate

@@ -34,12 +34,28 @@ export function normalizeApiError(error) {
     message = data.message
   } else if (typeof data?.error === 'string' && data.error.trim() !== '') {
     message = data.error
+  } else if (status === 400) {
+    message = 'Nieprawidłowe dane wejściowe żądania.'
   } else if (status === 401) {
     message = 'Sesja wygasła lub wymagane jest zalogowanie.'
   } else if (status === 403) {
     message = 'Brak uprawnień do wykonania tej operacji.'
   } else if (status === 404) {
     message = 'Nie znaleziono żądanego zasobu.'
+  } else if (status === 405) {
+    message = 'Niedozwolona metoda żądania HTTP.'
+  } else if (status === 413) {
+    message = 'Przesłany plik lub treść żądania przekracza dopuszczalny rozmiar.'
+  } else if (status === 422) {
+    message = 'Sprawdź poprawność pól formularza.'
+  } else if (status === 429) {
+    message = 'Zbyt wiele prób w krótkim czasie. Odczekaj chwilę i spróbuj ponownie.'
+  } else if (status === 502) {
+    message = 'Błąd bramy podczas komunikacji z usługą zewnętrzną.'
+  } else if (status === 503) {
+    message = 'Usługa API lub mikroserwis AI jest chwilowo niedostępny.'
+  } else if (status === 504) {
+    message = 'Przekroczono czas oczekiwania na odpowiedź serwera.'
   } else if (status >= 500) {
     message = 'Błąd po stronie serwera API.'
   }

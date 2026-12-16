@@ -613,6 +613,138 @@ textarea {
   }
 }
 
+/* Loadery, walidacja 422 i widoki bledow HTTP (#50) */
+.arn-spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.arn-loading-wrap {
+  position: relative;
+}
+
+.arn-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+  backdrop-filter: blur(2px);
+  border-radius: var(--radius-sm);
+  pointer-events: all;
+  cursor: wait;
+}
+
+.arn-loading-badge {
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.arn-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.arn-fieldset:disabled {
+  opacity: 0.72;
+}
+
+.arn-alert {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  font-size: 0.875rem;
+}
+
+.arn-alert--danger {
+  border-color: color-mix(in srgb, var(--status-danger) 45%, var(--border-default));
+  background: var(--seg-anomalia-bg);
+  color: var(--text-primary);
+}
+
+.arn-alert-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--status-danger);
+}
+
+.arn-alert-message {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.arn-alert-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.25rem;
+  color: var(--text-primary);
+}
+
+.arn-error-card {
+  max-width: 680px;
+  margin: 1rem auto;
+}
+
+.arn-error-view {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.arn-error-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.arn-error-code {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.arn-error-icon {
+  color: var(--accent-rent);
+}
+
+.arn-error-title {
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.arn-error-desc {
+  color: var(--text-secondary);
+  max-width: 58ch;
+}
+
+.arn-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-top: 0.25rem;
+}
+
 /* Responsywnosc */
 @media (min-width: 640px) {
   .arn-main {

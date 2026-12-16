@@ -663,6 +663,38 @@ docker exec analityk_frontend npm run lint
 docker exec analityk_frontend npm run build
 ```
 
+24. **Widoki błędów HTTP, loadery i walidacja formularzy (`#50`):**
+
+Wspólne widoki błędów HTTP, nakładka blokująca klikanie podczas zapytań oraz formularze z `noValidate` przekazujące walidację do Laravela (`422`).
+
+Dostępne widoki błędów w przeglądarce:
+
+- `http://localhost:5173/blad/400` — nieprawidłowe żądanie
+- `http://localhost:5173/blad/401` — wymagane logowanie
+- `http://localhost:5173/blad/403` — brak uprawnień
+- `http://localhost:5173/blad/404` — nie znaleziono strony
+- `http://localhost:5173/blad/405` — niedozwolona metoda żądania
+- `http://localhost:5173/blad/413` — zbyt duży rozmiar danych
+- `http://localhost:5173/blad/422` — błędy walidacji formularza
+- `http://localhost:5173/blad/429` — zbyt wiele żądań
+- `http://localhost:5173/blad/500` — błąd serwera lub aplikacji
+- `http://localhost:5173/blad/502` — błąd bramy
+- `http://localhost:5173/blad/503` — usługa chwilowo niedostępna
+- `http://localhost:5173/blad/504` — przekroczono czas odpowiedzi
+
+Jak sprawdzić:
+
+- Otwórz powyższe adresy w przeglądarce i sprawdź przełącznik języka `PL / EN` oraz motywu.
+- Sprawdź kod i build w kontenerze `analityk_frontend`:
+
+```powershell
+docker exec analityk_frontend npm run lint
+```
+
+```powershell
+docker exec analityk_frontend npm run build
+```
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):
