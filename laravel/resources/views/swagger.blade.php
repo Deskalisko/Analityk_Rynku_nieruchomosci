@@ -25,6 +25,8 @@
     <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
     <script>
         window.onload = function () {
+            const devToken = @json($devToken ?? null);
+
             window.ui = SwaggerUIBundle({
                 urls: [
                     { url: '/api/openapi/dominik.yaml', name: 'Dominik — Spółdzielnie, Czynsz, Analiza AI (#46)' },
@@ -36,6 +38,12 @@
                 deepLinking: true,
                 docExpansion: 'list',
                 tryItOutEnabled: true,
+                persistAuthorization: true,
+                onComplete: function () {
+                    if (devToken && window.ui && typeof window.ui.preauthorizeApiKey === 'function') {
+                        window.ui.preauthorizeApiKey('bearerAuth', devToken);
+                    }
+                },
                 presets: [
                     SwaggerUIBundle.presets.apis,
                     SwaggerUIStandalonePreset

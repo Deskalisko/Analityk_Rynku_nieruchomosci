@@ -366,6 +366,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+  /user:
+    get:
+      tags: [Auth]
+      summary: Pobranie danych aktualnie zalogowanego użytkownika
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Dane zalogowanego użytkownika
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAuthSummary'
+        '401':
+          description: Brak uwierzytelnienia
   /auth/logout:
     post:
       tags: [Auth]

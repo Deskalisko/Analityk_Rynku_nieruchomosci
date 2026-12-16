@@ -1,12 +1,29 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
-Route::view('/api/documentation', 'swagger');
+Route::get('/api/documentation', function () {
+    $devToken = null;
+
+    if (app()->isLocal()) {
+        try {
+            $admin = User::where('email', 'admin@analityk.pl')->first();
+            if ($admin) {
+                $admin->tokens()->where('name', 'swagger-ui-dev')->delete();
+                $devToken = $admin->createToken('swagger-ui-dev')->plainTextToken;
+            }
+        } catch (\Throwable) {
+            $devToken = null;
+        }
+    }
+
+    return view('swagger', ['devToken' => $devToken]);
+});
 
 Route::get('/api/openapi/{spec}.yaml', function (string $spec) {
     $path = public_path("openapi/{$spec}.yaml");
