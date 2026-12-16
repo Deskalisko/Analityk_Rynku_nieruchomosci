@@ -707,6 +707,29 @@ Invoke-RestMethod -Uri http://localhost:8000/api/wycena -Method Post -ContentTyp
 curl.exe -i -X POST http://localhost:8000/api/wycena -H "Content-Type: application/json" -H "Accept: application/json" -d '{\"metraz\":-10,\"liczba_pokoi\":0}'
 ```
 
+26. **Ulubione oferty (`#86`):**
+
+Zarządzanie listą zapisanych ogłoszeń zalogowanego użytkownika (`Bearer Token`, relacja M:N `ulubione` + `UlubionePolicy`).
+
+Endpointy:
+- `GET /api/ulubione` — lista aktywnych ulubionych ofert użytkownika (paginacja `per_page`)
+- `POST /api/ulubione/{ogloszenie}` — dodanie oferty do ulubionych (`201`, ponowne wywołanie zwraca `200` bez duplikatu)
+- `DELETE /api/ulubione/{ogloszenie}` — usunięcie oferty z ulubionych (`204`)
+
+Jak sprawdzić (podstaw `TOKEN` z logowania):
+
+```powershell
+curl.exe -X GET http://localhost:8000/api/ulubione -H "Authorization: Bearer TOKEN" -H "Accept: application/json"
+```
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/ulubione/5 -H "Authorization: Bearer TOKEN" -H "Accept: application/json"
+```
+
+```powershell
+curl.exe -X DELETE http://localhost:8000/api/ulubione/5 -H "Authorization: Bearer TOKEN" -H "Accept: application/json"
+```
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

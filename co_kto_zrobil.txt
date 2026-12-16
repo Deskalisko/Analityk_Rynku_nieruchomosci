@@ -35,3 +35,5 @@ kamil -> #42 CRUD uzytkownikow w panelu admina (migracja zablokowany, UserPolicy
 dominik -> #49 setup Reacta (router, axios, leaflet, chart.js), jasny/ciemny motyw, przelacznik jezyka PL/EN, wspolne UI, strona glowna podpieta pod API oraz auto-sync paczek w docker-compose.yml
 dominik -> #50 widoki bledow HTTP (400/401/403/404/405/413/422/429/500/502/503/504), ErrorBoundary, loadery z blokada klikania, ValidationErrors i Form z noValidate
 nikolas -> #39 kalkulator wyceny oraz sugerowana_cena_ai i klastr_id przy dodawaniu i edycji ogloszenia
+
+nikolas -> #86 ulubione oferty (GET/POST/DELETE /api/ulubione, UlubionePolicy), testy i README

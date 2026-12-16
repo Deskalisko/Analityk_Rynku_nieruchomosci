@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\OgloszenieController;
 use App\Http\Controllers\Api\OsiedleController;
 use App\Http\Controllers\Api\SpoldzielniaController;
+use App\Http\Controllers\Api\UlubioneController;
 use App\Http\Controllers\Api\WycenaController;
 use App\Http\Controllers\Api\ZgloszenieCzynszuController;
 use Illuminate\Http\Request;
@@ -46,6 +47,10 @@ Route::middleware('auth:sanctum')->group(function () {
         ->parameters(['ogloszenia' => 'ogloszenie']);
     Route::post('/ogloszenia/{ogloszenie}/obrazek', [OgloszenieController::class, 'uploadObrazek']);
     Route::delete('/ogloszenia/{ogloszenie}/obrazek', [OgloszenieController::class, 'deleteObrazek']);
+
+    Route::get('/ulubione', [UlubioneController::class, 'index']);
+    Route::post('/ulubione/{ogloszenie}', [UlubioneController::class, 'store']);
+    Route::delete('/ulubione/{ogloszenie}', [UlubioneController::class, 'destroy']);
 
     Route::prefix('auth/totp')->middleware('throttle:10,1')->group(function () {
         Route::post('/setup', [AuthController::class, 'setupTotp']);
