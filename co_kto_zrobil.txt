@@ -39,3 +39,5 @@ nikolas -> #39 kalkulator wyceny oraz sugerowana_cena_ai i klastr_id przy dodawa
 nikolas -> #86 ulubione oferty (GET/POST/DELETE /api/ulubione, UlubionePolicy), testy i README
 
 nikolas -> #88 opis endpointow osiedla, ogloszenia, obrazki, wycena i ulubione w openapi/nikolas.yaml + testy Swaggera
+
+nikolas -> poprawki bezpieczenstwa i bugow (ukrycie emaili zgloszen dla gosci, eskejpowanie LIKE %/_, wylaczony domyslny FLASK_DEBUG) + testy

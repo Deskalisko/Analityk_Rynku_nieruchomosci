@@ -61,17 +61,18 @@ class ZgloszenieCzynszuController extends Controller
 
         $search = trim((string) ($validated['q'] ?? $validated['szukaj'] ?? ''));
         if ($search !== '') {
-            $needle = '%' . mb_strtolower($search, 'UTF-8') . '%';
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search, 'UTF-8'));
+            $needle = '%' . $escaped . '%';
             $query->where(function ($subQuery) use ($needle): void {
                 $subQuery
-                    ->whereRaw('LOWER(COALESCE(komentarz, \'\')) LIKE ?', [$needle])
+                    ->whereRaw("LOWER(COALESCE(komentarz, '')) LIKE ? ESCAPE '\\'", [$needle])
                     ->orWhereHas('spoldzielnia', function ($spQuery) use ($needle): void {
                         $spQuery
-                            ->whereRaw('LOWER(nazwa) LIKE ?', [$needle])
-                            ->orWhereRaw('LOWER(COALESCE(skrot, \'\')) LIKE ?', [$needle]);
+                            ->whereRaw("LOWER(nazwa) LIKE ? ESCAPE '\\'", [$needle])
+                            ->orWhereRaw("LOWER(COALESCE(skrot, '')) LIKE ? ESCAPE '\\'", [$needle]);
                     })
                     ->orWhereHas('uzytkownik', function ($userQuery) use ($needle): void {
-                        $userQuery->whereRaw('LOWER(name) LIKE ?', [$needle]);
+                        $userQuery->whereRaw("LOWER(name) LIKE ? ESCAPE '\\'", [$needle]);
                     });
             });
         }

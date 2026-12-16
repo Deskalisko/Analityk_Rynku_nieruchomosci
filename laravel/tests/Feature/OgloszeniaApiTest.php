@@ -73,6 +73,11 @@ class OgloszeniaApiTest extends TestCase
             ->assertOk();
         $this->assertGreaterThan(0, $searchPolishResponse->json('meta.total'));
 
+        // Znak '%' w wyszukiwarce jest eskejpowany i nie dopasowuje wszystkich ofert
+        $this->getJson('/api/ogloszenia?q=' . urlencode('%'))
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+
         // Sortowanie rosnaco po cenie
         $sortedAsc = $this->getJson('/api/ogloszenia?sort_by=cena&sort_dir=asc&per_page=10')
             ->assertOk();

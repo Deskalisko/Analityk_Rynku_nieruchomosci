@@ -102,13 +102,14 @@ class OgloszenieController extends Controller
 
         $search = trim((string) ($validated['q'] ?? $validated['szukaj'] ?? ''));
         if ($search !== '') {
-            $needle = '%' . mb_strtolower($search, 'UTF-8') . '%';
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search, 'UTF-8'));
+            $needle = '%' . $escaped . '%';
             $query->where(function ($subQuery) use ($needle): void {
                 $subQuery
-                    ->whereRaw('LOWER(COALESCE(tytul, \'\')) LIKE ?', [$needle])
-                    ->orWhereRaw('LOWER(COALESCE(opis, \'\')) LIKE ?', [$needle])
+                    ->whereRaw("LOWER(COALESCE(tytul, '')) LIKE ? ESCAPE '\\'", [$needle])
+                    ->orWhereRaw("LOWER(COALESCE(opis, '')) LIKE ? ESCAPE '\\'", [$needle])
                     ->orWhereHas('osiedle', function ($osiedleQuery) use ($needle): void {
-                        $osiedleQuery->whereRaw('LOWER(nazwa) LIKE ?', [$needle]);
+                        $osiedleQuery->whereRaw("LOWER(nazwa) LIKE ? ESCAPE '\\'", [$needle]);
                     });
             });
         }

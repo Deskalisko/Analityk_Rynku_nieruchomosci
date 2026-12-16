@@ -124,6 +124,7 @@ class SpoldzielnieApiTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.spoldzielnia_id', $rsm->id)
             ->assertJsonPath('data.0.status', 'oczekujace')
+            ->assertJsonMissingPath('data.0.uzytkownik.email')
             ->assertJsonStructure([
                 'data' => [
                     '*' => ['id', 'nowa_stawka', 'status', 'komentarz', 'data_zgloszenia', 'uzytkownik', 'osiedle'],

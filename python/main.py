@@ -304,5 +304,5 @@ def retrain_and_evaluate():
 if __name__ == "__main__":
     host = os.getenv("FLASK_HOST", "0.0.0.0")
     port = int(os.getenv("FLASK_PORT", "5000"))
-    debug = os.getenv("FLASK_DEBUG", "1").lower() in ("1", "true", "yes")
+    debug = os.getenv("FLASK_DEBUG", "0").lower() in ("1", "true", "yes")
     app.run(host=host, port=port, debug=debug)

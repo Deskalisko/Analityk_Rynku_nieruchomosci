@@ -37,11 +37,12 @@ class AdminUzytkownikController extends Controller
 
         $search = trim((string) ($validated['q'] ?? $validated['szukaj'] ?? ''));
         if ($search !== '') {
-            $needle = '%' . mb_strtolower($search, 'UTF-8') . '%';
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search, 'UTF-8'));
+            $needle = '%' . $escaped . '%';
             $query->where(function ($subQuery) use ($needle): void {
                 $subQuery
-                    ->whereRaw('LOWER(name) LIKE ?', [$needle])
-                    ->orWhereRaw('LOWER(email) LIKE ?', [$needle]);
+                    ->whereRaw("LOWER(name) LIKE ? ESCAPE '\\'", [$needle])
+                    ->orWhereRaw("LOWER(email) LIKE ? ESCAPE '\\'", [$needle]);
             });
         }
 
