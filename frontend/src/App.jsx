@@ -46,6 +46,9 @@ const FavoritesPage = lazy(() =>
 const ListingsPage = lazy(() =>
   import('./pages/ListingsPages').then((m) => ({ default: m.ListingsPage }))
 )
+const ListingDetailPage = lazy(() =>
+  import('./pages/ListingsPages').then((m) => ({ default: m.ListingDetailPage }))
+)
 const MyListingsPage = lazy(() =>
   import('./pages/ListingsPages').then((m) => ({ default: m.MyListingsPage }))
 )
@@ -75,6 +78,7 @@ function App() {
                   <Route element={<AppLayout />}>
                     <Route path="/" element={<HomePage />} />
                     <Route path="/oferty" element={<ListingsPage />} />
+                    <Route path="/oferty/:id" element={<ListingDetailPage />} />
                     <Route path="/mapa" element={<MapPage />} />
                     <Route path="/wycena" element={<ValuationPage />} />
                     <Route path="/logowanie" element={<LoginPage />} />

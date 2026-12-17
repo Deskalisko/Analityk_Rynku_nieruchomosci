@@ -8,6 +8,7 @@ import { Skeleton } from '../../components/ui/Skeleton'
 import { StatTile } from '../../components/ui/StatTile'
 import { useLanguage } from '../../context/useLanguage'
 import { formatPricePerM2 } from '../../utils/formatters'
+import { ListingCard } from '../listings/ListingCard'
 import { CooperativesTable } from './CooperativesTable'
 import { HomePageSkeleton } from './HomePageSkeleton'
 
@@ -41,6 +42,7 @@ export function HomePageView() {
       error: null,
       osiedla: [],
       totalOffers: null,
+      latestOffers: [],
       spoldzielnie: [],
     }
   })
@@ -48,12 +50,13 @@ export function HomePageView() {
   const fetchAll = useCallback(async (signal) => {
     const [osiedla, ogloszeniaRes, spoldzielnie] = await Promise.all([
       fetchOsiedla({ signal }),
-      fetchOgloszenia({ per_page: 1 }, { signal }),
+      fetchOgloszenia({ per_page: 6, sort_by: 'created_at', sort_dir: 'desc' }, { signal }),
       fetchSpoldzielnie({ signal }),
     ])
     const data = {
       osiedla,
       totalOffers: ogloszeniaRes.meta?.total ?? ogloszeniaRes.items.length,
+      latestOffers: ogloszeniaRes.items,
       spoldzielnie,
     }
     homeCache = { data, timestamp: Date.now() }
@@ -204,11 +207,19 @@ export function HomePageView() {
               </Button>
             }
           >
-            <EmptyState
-              variant="empty"
-              title={t('home.listingsPlaceholderTitle')}
-              description={t('home.listingsPlaceholderDesc')}
-            />
+            {state.latestOffers.length > 0 ? (
+              <div className="arn-listings-grid">
+                {state.latestOffers.map((offer) => (
+                  <ListingCard key={offer.id} listing={offer} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                variant="empty"
+                title={t('listings.emptyTitle')}
+                description={t('listings.emptyDesc')}
+              />
+            )}
           </Card>
         </>
       )}

@@ -14,6 +14,11 @@ export async function fetchOgloszenia(params = {}, { signal } = {}) {
   }
 }
 
+export async function fetchOgloszenieById(id, { signal } = {}) {
+  const { data } = await apiClient.get(`/ogloszenia/${id}`, { signal })
+  return data?.data ?? null
+}
+
 export async function fetchSpoldzielnie({ signal } = {}) {
   const { data } = await apiClient.get('/spoldzielnie', { signal })
   return data?.data ?? []

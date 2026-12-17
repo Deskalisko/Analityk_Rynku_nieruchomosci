@@ -1,8 +1,10 @@
 import { Card } from '../../components/ui/Card'
 import { Skeleton } from '../../components/ui/Skeleton'
+import { ListingCardSkeleton } from '../listings/ListingCardSkeleton'
 
 const STAT_TILES = [0, 1, 2, 3]
 const TABLE_ROWS = [0, 1, 2, 3, 4]
+const LISTING_SKELETONS = [0, 1, 2]
 
 export function HomePageSkeleton({ label }) {
   return (
@@ -57,9 +59,10 @@ export function HomePageSkeleton({ label }) {
         subtitle={<Skeleton width="260px" height="13px" />}
         action={<Skeleton width="128px" height="36px" />}
       >
-        <div className="arn-empty" style={{ padding: '1.5rem 1rem' }}>
-          <Skeleton width="220px" height="16px" />
-          <Skeleton width="320px" height="13px" />
+        <div className="arn-listings-grid">
+          {LISTING_SKELETONS.map((idx) => (
+            <ListingCardSkeleton key={idx} />
+          ))}
         </div>
       </Card>
     </div>

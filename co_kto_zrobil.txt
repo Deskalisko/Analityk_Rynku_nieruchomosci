@@ -39,3 +39,4 @@ nikolas -> #86 ulubione oferty (GET/POST/DELETE /api/ulubione, UlubionePolicy), 
 nikolas -> #88 opis endpointow osiedla, ogloszenia, obrazki, wycena i ulubione w openapi/nikolas.yaml + testy Swaggera
 nikolas -> poprawki bezpieczenstwa i bugow (ukrycie emaili zgloszen dla gosci, eskejpowanie LIKE %/_, wylaczony domyslny FLASK_DEBUG) + testy
 dominik -> aktualizacja bibliotek (Python, Laravel, npm), przypiecie wersji w requirements.txt i ponowne przetrenowanie modeli
+nikolas -> #52 katalog ogloszen w Reactcie (SFWP, slidery ceny i metrazu, picker osiedla, paginacja, karty na stronie glownej oraz widok szczegolow z wycena AI i rozkladem FCM)

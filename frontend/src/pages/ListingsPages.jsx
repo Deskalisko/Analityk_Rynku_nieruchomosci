@@ -1,11 +1,13 @@
-import {
-  FavoritesView,
-  ListingsCatalogView,
-  MyListingsView,
-} from '../features/listings/ListingsStarter'
+import { ListingDetailView } from '../features/listings/ListingDetailView'
+import { ListingsCatalogView } from '../features/listings/ListingsCatalogView'
+import { FavoritesView, MyListingsView } from '../features/listings/ListingsStarter'
 
 export function ListingsPage() {
   return <ListingsCatalogView />
+}
+
+export function ListingDetailPage() {
+  return <ListingDetailView />
 }
 
 export function MyListingsPage() {

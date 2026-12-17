@@ -1,19 +1,6 @@
 import { FeatureScaffold } from '../../components/ui/FeatureScaffold'
 import { useLanguage } from '../../context/useLanguage'
 
-export function ListingsCatalogView() {
-  const { t } = useLanguage()
-  return (
-    <FeatureScaffold
-      issue="#52"
-      owner="Nikolas"
-      title={t('starters.listings.title')}
-      description={t('starters.listings.desc')}
-      endpointInfo="GET /api/ogloszenia"
-    />
-  )
-}
-
 export function MyListingsView() {
   const { t } = useLanguage()
   return (

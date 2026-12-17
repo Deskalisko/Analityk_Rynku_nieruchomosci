@@ -34,3 +34,28 @@ export function formatArea(value) {
   }
   return `${decFormatter.format(Number(value))} m²`
 }
+
+export function formatPercent(value, digits = 1) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) {
+    return '—'
+  }
+  return `${new Intl.NumberFormat('pl-PL', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(Number(value))}%`
+}
+
+export function formatDate(isoString, lang = 'pl') {
+  if (!isoString) {
+    return '—'
+  }
+  const date = new Date(isoString)
+  if (Number.isNaN(date.getTime())) {
+    return '—'
+  }
+  return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'pl-PL', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(date)
+}

@@ -640,7 +640,7 @@ Konfiguracja routingu, klienta Axios z obsługą tokenu `Bearer`, mapy Leaflet i
 Wykorzystywane endpointy na stronie głównej:
 
 - `GET /api/osiedla` — obrysy GeoJSON 15 osiedli i średnie ceny za m²
-- `GET /api/ogloszenia?per_page=1` — łączna liczba aktywnych ogłoszeń (sekcja listy ofert na stronie głównej jest na razie pusta jako miejsce pod `#52`)
+- `GET /api/ogloszenia?per_page=6&sort_by=created_at&sort_dir=desc` — 6 najnowszych aktywnych ogłoszeń oraz łączna liczba ofert na stronie głównej (`ListingCard`)
 - `GET /api/spoldzielnie` — tabela stawek czynszu w 5 spółdzielniach
 
 Jak sprawdzić:
@@ -729,6 +729,29 @@ curl.exe -X POST http://localhost:8000/api/ulubione/5 -H "Authorization: Bearer 
 
 ```powershell
 curl.exe -X DELETE http://localhost:8000/api/ulubione/5 -H "Authorization: Bearer TOKEN" -H "Accept: application/json"
+```
+
+27. **Katalog ogłoszeń i szczegóły oferty z FCM (`#52`):**
+
+Przeglądanie aktywnych ogłoszeń w Reactcie z backendowym SFWP (`GET /api/ogloszenia`), dual-range sliderami ceny i metrażu, wyborem osiedla, liczby pokoi, segmentu AI, sortowaniem, paginacją oraz widokiem szczegółów (`/oferty/:id`) pokazującym zdjęcia w oryginalnych proporcjach, porównanie z `sugerowana_cena_ai` i rozkład przynależności Fuzzy C-Means (`fcm`).
+
+Widoki i trasy:
+
+- `http://localhost:5173/` — 6 najnowszych ofert na stronie głównej (`ListingCard`)
+- `http://localhost:5173/oferty` — pełny katalog ogłoszeń z filtrami SFWP zsynchronizowanymi z URL
+- `http://localhost:5173/oferty/1` — szczegóły ogłoszenia, parametry lokalu, wycena AI oraz wykres przynależności FCM
+
+Jak sprawdzić:
+
+- Otwórz `http://localhost:5173/oferty` w przeglądarce i przetestuj suwaki ceny/metrażu, wybór osiedla, pokoi, sortowanie oraz przejście do szczegółów dowolnej oferty.
+- Sprawdź kod i build w kontenerze `analityk_frontend`:
+
+```powershell
+docker exec analityk_frontend npm run lint
+```
+
+```powershell
+docker exec analityk_frontend npm run build
 ```
 
 ### Konta startowe w bazie (`UzytkownicySeeder`)
