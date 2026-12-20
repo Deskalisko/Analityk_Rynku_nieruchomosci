@@ -1,9 +1,6 @@
-import {
-  AdminAiAnalyticsView,
-  AdminModerationView,
-  AdminRentReportsView,
-  AdminUsersView,
-} from '../features/admin/AdminStarter'
+import { AdminAiAnalyticsView } from '../features/admin/AdminAiAnalyticsView'
+import { AdminRentReportsView } from '../features/admin/AdminRentReportsView'
+import { AdminModerationView, AdminUsersView } from '../features/admin/AdminStarter'
 
 export function AdminRentReportsPage() {
   return <AdminRentReportsView />

@@ -775,6 +775,57 @@ docker exec analityk_frontend npm run lint
 docker exec analityk_frontend npm run build
 ```
 
+29. **Tabela zgłoszeń zmian stawek czynszu w panelu admina (`#62`):**
+
+Widok `/admin/zgloszenia-czynszu` pozwala administratorowi przeglądać zgłoszenia wyliczone z ofert, filtrować je (status, spółdzielnia, zakres dat `od–do`, widełki stawki, wyszukiwarka, sortowanie, paginacja) i zatwierdzać lub odrzucać nowe stawki z opcjonalnym komentarzem. Po zatwierdzeniu stawka `aktualny_czynsz_m2` w tabeli spółdzielni aktualizuje się od razu.
+
+Widok i wykorzystywane endpointy:
+
+- `http://localhost:5173/admin/zgloszenia-czynszu` — panel zgłoszeń zmian czynszu (PL / EN, oba motywy)
+- `GET /api/zgloszenia-czynszu` — lista zgłoszeń z SFWP
+- `POST /api/zgloszenia-czynszu/{id}/zatwierdz` — zatwierdzenie stawki i aktualizacja spółdzielni
+- `POST /api/zgloszenia-czynszu/{id}/odrzuc` — odrzucenie zgłoszenia
+
+Jak sprawdzić (w momencie tworzenia tego widoku ekran logowania `#55` nie był jeszcze gotowy, więc do testów w przeglądarce trzeba tymczasowo wkleić token admina):
+
+- Pobierz token administratora w PowerShellu:
+
+```powershell
+(Invoke-RestMethod -Uri http://localhost:8000/api/auth/login -Method Post -ContentType "application/json" -Body '{"email":"admin@analityk.pl","password":"Admin123!"}').token
+```
+
+- Otwórz `http://localhost:5173`, naciśnij `F12` (zakładka **Console**), wpisz poniższą komendę ze swoim tokenem i odśwież stronę:
+
+```javascript
+localStorage.setItem('arn_token', 'WKLEJ_TOKEN_ADMINA')
+```
+
+- Wejdź na `http://localhost:5173/admin/zgloszenia-czynszu`, przetestuj filtry dat, statusu, wyszukiwarkę oraz decyzję **Zatwierdź / Odrzuć** na zgłoszeniu oczekującym (przyciski blokują wieloklik podczas wysyłki).
+
+30. **Panel analityczny AI z wykresami (`#63`):**
+
+Widok `/admin/analiza-ai` pokazuje wyniki regresji i klastrowania z aktualnego stanu bazy: kafle z metrykami, wykres słupkowy `MAE` i `RMSE` dla 3 modeli regresji, wykres punktowy **Metraż vs Cena** (220 ofert z podziałem na segmenty FCM i anomalie DBSCAN `-1`), porównanie algorytmów `FCM`, `K-Means` i `DBSCAN`, rozkład segmentów oraz listę anomalii z linkami do szczegółów ofert. Przycisk **Przelicz modele** odpala ponowne trenowanie we Flasku i blokuje ekran nakładką ładowania na czas operacji.
+
+Widok i wykorzystywane endpointy:
+
+- `http://localhost:5173/admin/analiza-ai` — panel analityczny administratora (wykresy automatycznie dopasowują kolory do motywu jasnego i ciemnego)
+- `GET /api/admin/analiza/statystyki` — metryki modeli, rozkład klastrów i anomalie w bazie
+- `POST /api/admin/analiza/przelicz` — ponowne przeliczenie modeli regresji i klastrowania oraz aktualizacja `klastr_id`
+
+Jak sprawdzić:
+
+- Użyj tego samego tokenu `arn_token` z kroku 29 (do czasu ukończenia `#55`) i otwórz `http://localhost:5173/admin/analiza-ai`.
+- Sprawdź oba wykresy w motywie jasnym i ciemnym, tabelę porównawczą modeli, kliknięcie wybranej anomalii (przejście do `/oferty/:id`) oraz przycisk **Przelicz modele**.
+- Sprawdź lint i build w kontenerze `analityk_frontend`:
+
+```powershell
+docker exec analityk_frontend npm run lint
+```
+
+```powershell
+docker exec analityk_frontend npm run build
+```
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

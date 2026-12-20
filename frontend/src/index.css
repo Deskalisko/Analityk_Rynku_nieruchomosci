@@ -1698,6 +1698,238 @@ textarea {
   }
 }
 
+/* Admin panel (#62, #63) */
+.arn-admin-stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.arn-admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.arn-admin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.arn-admin-tab:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+.arn-admin-tab.is-active {
+  color: var(--accent-primary);
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.arn-admin-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.arn-admin-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+.arn-status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.arn-status-banner.is-success {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.arn-status-banner.is-error {
+  border-color: var(--seg-anomalia);
+  color: var(--seg-anomalia);
+}
+
+.arn-status-banner.is-info {
+  border-color: var(--accent-rent);
+  color: var(--accent-rent);
+}
+
+.arn-banner-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.arn-decision-card {
+  border-color: var(--border-strong);
+}
+
+.arn-decision-body {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.arn-decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.arn-cell-stack {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.arn-cell-stack--end {
+  justify-items: end;
+}
+
+.arn-cell-sub {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.arn-cell-comment {
+  display: inline-block;
+  max-width: 220px;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.arn-rate-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.arn-rate-arrow {
+  color: var(--text-secondary);
+}
+
+.arn-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.arn-admin-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-default);
+}
+
+.arn-model-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.arn-table-link {
+  color: var(--accent-primary);
+  font-weight: 500;
+}
+
+.arn-table-link:hover {
+  text-decoration: underline;
+}
+
+.arn-chart-box {
+  position: relative;
+  height: 280px;
+  width: 100%;
+}
+
+.arn-chart-box--tall {
+  height: 360px;
+}
+
+.arn-algo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.85rem;
+}
+
+.arn-algo-box {
+  padding: 0.85rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+
+.arn-algo-box h3 {
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.arn-algo-dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.arn-algo-dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.arn-algo-dl dt {
+  color: var(--text-secondary);
+}
+
+.arn-algo-dl dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+@media (min-width: 960px) {
+  .arn-admin-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

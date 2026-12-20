@@ -42,3 +42,5 @@ dominik -> aktualizacja bibliotek (Python, Laravel, npm), przypiecie wersji w re
 nikolas -> #52 katalog ogloszen w Reactcie (SFWP, slidery ceny i metrazu, picker osiedla, paginacja, karty na stronie glownej oraz widok szczegolow z wycena AI i rozkladem FCM)
 kamil -> #53 interaktywna mapa Rzeszowa w Reactcie (Leaflet + OSM, obrysy osiedli GeoJSON, piny przefiltrowanych ofert, popup podgladu, przelacznik kolorowania cena/klaster AI/DBSCAN oraz README.md)
 dominik -> poprawka centrowania mapy po osiedle_id, auto-przeliczanie klastrow AI na starcie Dockera (ai:przelicz-startowe) i drobna poprawka liczby osiedli
+dominik -> #62 tabela zgloszen zmian stawek czynszu w panelu admina (SFWP, daty od-do, roznica stawek, zatwierdzanie i odrzucanie)
+dominik -> #63 panel analityczny AI w panelu admina (wykresy MAE/RMSE i metraz vs cena, metryki FCM/K-Means/DBSCAN, lista anomalii i przeliczanie modeli)
