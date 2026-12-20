@@ -115,4 +115,39 @@ class AnalizaAiApiTest extends TestCase
 
         $this->postJson('/api/admin/analiza/przelicz')->assertStatus(503);
     }
+
+    public function test_komenda_ai_przelicz_startowe_jest_idempotentna(): void
+    {
+        Storage::fake('local');
+        $this->seed();
+
+        $ofertyIds = Ogloszenie::orderBy('id')->pluck('id')->all();
+        $przypisania = [];
+        foreach ($ofertyIds as $idx => $id) {
+            $przypisania[] = [
+                'id' => $id,
+                'klastr_id' => $idx < 14 ? -1 : ($idx % 3),
+            ];
+        }
+
+        Http::fake([
+            '*/health' => Http::response(['status' => 'healthy'], 200),
+            '*/api/ai/retrain-and-evaluate' => Http::response([
+                'status' => 'evaluated',
+                'zrodlo_danych' => 'payload',
+                'liczba_ofert' => count($ofertyIds),
+                'przypisania_ofert' => $przypisania,
+            ], 200),
+        ]);
+
+        $this->artisan('ai:przelicz-startowe', ['--wait' => 1])->assertSuccessful();
+
+        $this->assertSame(220, Ogloszenie::whereNotNull('klastr_id')->count());
+        $this->assertSame(14, Ogloszenie::where('klastr_id', -1)->count());
+        Http::assertSentCount(2);
+
+        // Ponowne uruchomienie nie powinno ponownie odpytywac serwisu AI.
+        $this->artisan('ai:przelicz-startowe', ['--wait' => 1])->assertSuccessful();
+        Http::assertSentCount(2);
+    }
 }

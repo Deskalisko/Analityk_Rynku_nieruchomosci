@@ -756,7 +756,7 @@ docker exec analityk_frontend npm run build
 
 28. **Interaktywna mapa Rzeszowa (`#53`):**
 
-Interaktywna mapa Rzeszowa oparta na **Leaflet + OpenStreetMap** pokazująca piny aktualnie przefiltrowanych ofert, obrysy GeoJSON 12 osiedli (z możliwością włączenia/wyłączenia oraz filtrowania po kliknięciu wybranego osiedla), popup z podglądem oferty i przejściem do szczegółów oraz przełącznik kolorowania pinów (`Cena / m²`, `Klaster AI`, `Anomalie DBSCAN`) wraz z legendą.
+Interaktywna mapa Rzeszowa oparta na **Leaflet + OpenStreetMap** pokazująca piny aktualnie przefiltrowanych ofert, obrysy GeoJSON 15 osiedli (z możliwością włączenia/wyłączenia oraz filtrowania po kliknięciu wybranego osiedla), popup z podglądem oferty i przejściem do szczegółów oraz przełącznik kolorowania pinów (`Cena / m²`, `Klaster AI`, `Anomalie DBSCAN`) wraz z legendą.
 
 Widok i trasa:
 

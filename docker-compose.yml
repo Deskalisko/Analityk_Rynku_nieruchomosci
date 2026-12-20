@@ -33,7 +33,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: sh -c "if [ ! -f vendor/autoload.php ] || [ ! -f vendor/.arn-lock ] || ! cmp -s composer.lock vendor/.arn-lock; then composer install --no-interaction --prefer-dist && cp composer.lock vendor/.arn-lock; fi && if [ -f .env ]; then php artisan migrate --force && php artisan db:seed --force && ([ -L public/storage ] || php artisan storage:link); fi && php artisan serve --host=0.0.0.0 --port=8000 --no-reload"
+    command: sh -c "if [ ! -f vendor/autoload.php ] || [ ! -f vendor/.arn-lock ] || ! cmp -s composer.lock vendor/.arn-lock; then composer install --no-interaction --prefer-dist && cp composer.lock vendor/.arn-lock; fi && if [ -f .env ]; then php artisan migrate --force && php artisan db:seed --force && ([ -L public/storage ] || php artisan storage:link) && (php artisan ai:przelicz-startowe >/proc/1/fd/1 2>&1 &); fi && php artisan serve --host=0.0.0.0 --port=8000 --no-reload"
 
   python:
     build: ./python

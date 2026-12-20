@@ -30,9 +30,9 @@ function MapViewController({ osiedla, selectedOsiedleId }) {
     if (nextId === prevSelectionRef.current) {
       return
     }
-    prevSelectionRef.current = nextId
 
     if (!nextId) {
+      prevSelectionRef.current = ''
       map.setView(RZESZOW_CENTER, DEFAULT_MAP_ZOOM, { animate: true })
       return
     }
@@ -41,6 +41,7 @@ function MapViewController({ osiedla, selectedOsiedleId }) {
     const lat = Number(match?.centrum_lat)
     const lon = Number(match?.centrum_lon)
     if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      prevSelectionRef.current = nextId
       map.setView([lat, lon], DISTRICT_FOCUS_ZOOM, { animate: true })
     }
   }, [map, osiedla, selectedOsiedleId])
