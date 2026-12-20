@@ -38,3 +38,34 @@ export async function logoutUser() {
   const { data } = await apiClient.post('/auth/logout')
   return data
 }
+
+export async function fetchZgloszeniaCzynszu(params = {}, { signal } = {}) {
+  const { data } = await apiClient.get('/zgloszenia-czynszu', { params, signal })
+  return {
+    items: data?.data ?? [],
+    meta: data?.meta ?? null,
+    links: data?.links ?? null,
+  }
+}
+
+export async function approveZgloszenieCzynszu(id, payload = {}) {
+  const { data } = await apiClient.post(`/zgloszenia-czynszu/${id}/zatwierdz`, payload)
+  return data
+}
+
+export async function rejectZgloszenieCzynszu(id, payload = {}) {
+  const { data } = await apiClient.post(`/zgloszenia-czynszu/${id}/odrzuc`, payload)
+  return data
+}
+
+export async function fetchAdminAiStats({ signal } = {}) {
+  const { data } = await apiClient.get('/admin/analiza/statystyki', { signal })
+  return data
+}
+
+export async function recalculateAdminAi() {
+  const { data } = await apiClient.post('/admin/analiza/przelicz', null, {
+    timeout: 65000,
+  })
+  return data
+}
