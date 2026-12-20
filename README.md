@@ -754,6 +754,27 @@ docker exec analityk_frontend npm run lint
 docker exec analityk_frontend npm run build
 ```
 
+28. **Interaktywna mapa Rzeszowa (`#53`):**
+
+Interaktywna mapa Rzeszowa oparta na **Leaflet + OpenStreetMap** pokazująca piny aktualnie przefiltrowanych ofert, obrysy GeoJSON 12 osiedli (z możliwością włączenia/wyłączenia oraz filtrowania po kliknięciu wybranego osiedla), popup z podglądem oferty i przejściem do szczegółów oraz przełącznik kolorowania pinów (`Cena / m²`, `Klaster AI`, `Anomalie DBSCAN`) wraz z legendą.
+
+Widok i trasa:
+
+- `http://localhost:5173/mapa` — pełny widok mapy Rzeszowa z paskiem filtrów (`ListingsFilterBar`) i legendą
+
+Jak sprawdzić:
+
+- Otwórz `http://localhost:5173/mapa`, przetestuj tryby kolorowania pinów (`Cena / m²`, `Klaster AI`, `Anomalie DBSCAN`), kliknięcie granicy osiedla oraz popup oferty.
+- Sprawdź kod i build w kontenerze `analityk_frontend`:
+
+```powershell
+docker exec analityk_frontend npm run lint
+```
+
+```powershell
+docker exec analityk_frontend npm run build
+```
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

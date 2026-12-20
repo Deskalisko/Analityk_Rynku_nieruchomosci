@@ -40,3 +40,4 @@ nikolas -> #88 opis endpointow osiedla, ogloszenia, obrazki, wycena i ulubione w
 nikolas -> poprawki bezpieczenstwa i bugow (ukrycie emaili zgloszen dla gosci, eskejpowanie LIKE %/_, wylaczony domyslny FLASK_DEBUG) + testy
 dominik -> aktualizacja bibliotek (Python, Laravel, npm), przypiecie wersji w requirements.txt i ponowne przetrenowanie modeli
 nikolas -> #52 katalog ogloszen w Reactcie (SFWP, slidery ceny i metrazu, picker osiedla, paginacja, karty na stronie glownej oraz widok szczegolow z wycena AI i rozkladem FCM)
+kamil -> #53 interaktywna mapa Rzeszowa w Reactcie (Leaflet + OSM, obrysy osiedli GeoJSON, piny przefiltrowanych ofert, popup podgladu, przelacznik kolorowania cena/klaster AI/DBSCAN oraz README.md)

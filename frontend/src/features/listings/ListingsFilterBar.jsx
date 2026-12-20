@@ -28,6 +28,7 @@ export function ListingsFilterBar({
   validationMessage = '',
   onUpdateFilters,
   onResetFilters,
+  hidePerPage = false,
 }) {
   const { t } = useLanguage()
   const [searchDraft, setSearchDraft] = useState(filters.q)
@@ -211,14 +212,16 @@ export function ListingsFilterBar({
                 options={sortOptions}
                 onChange={(e) => onUpdateFilters({ sort: e.target.value, page: 1 })}
               />
-              <Select
-                label={t('listings.perPageLabel')}
-                value={String(filters.per_page)}
-                options={perPageOptions}
-                onChange={(e) =>
-                  onUpdateFilters({ per_page: Number(e.target.value), page: 1 })
-                }
-              />
+              {!hidePerPage && (
+                <Select
+                  label={t('listings.perPageLabel')}
+                  value={String(filters.per_page)}
+                  options={perPageOptions}
+                  onChange={(e) =>
+                    onUpdateFilters({ per_page: Number(e.target.value), page: 1 })
+                  }
+                />
+              )}
             </div>
 
             <div className="arn-filters-actions">

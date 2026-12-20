@@ -1,8 +1,8 @@
-import { MapFeatureView } from '../features/map/MapStarter'
+import { RzeszowMapView } from '../features/map/RzeszowMapView'
 import { ValuationFeatureView } from '../features/valuation/ValuationStarter'
 
 export function MapPage() {
-  return <MapFeatureView />
+  return <RzeszowMapView />
 }
 
 export function ValuationPage() {
