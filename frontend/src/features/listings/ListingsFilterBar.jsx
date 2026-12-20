@@ -29,6 +29,7 @@ export function ListingsFilterBar({
   onUpdateFilters,
   onResetFilters,
   hidePerPage = false,
+  hideSort = false,
 }) {
   const { t } = useLanguage()
   const [searchDraft, setSearchDraft] = useState(filters.q)
@@ -206,12 +207,14 @@ export function ListingsFilterBar({
 
           <div className="arn-filters-footer">
             <div className="arn-filters-sort-row">
-              <Select
-                label={t('listings.sortLabel')}
-                value={filters.sort}
-                options={sortOptions}
-                onChange={(e) => onUpdateFilters({ sort: e.target.value, page: 1 })}
-              />
+              {!hideSort && (
+                <Select
+                  label={t('listings.sortLabel')}
+                  value={filters.sort}
+                  options={sortOptions}
+                  onChange={(e) => onUpdateFilters({ sort: e.target.value, page: 1 })}
+                />
+              )}
               {!hidePerPage && (
                 <Select
                   label={t('listings.perPageLabel')}

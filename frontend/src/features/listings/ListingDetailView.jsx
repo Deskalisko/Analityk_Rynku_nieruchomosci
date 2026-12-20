@@ -134,6 +134,12 @@ export function ListingDetailView() {
           <ArrowLeft size={16} aria-hidden="true" />
           {t('listingDetail.backBtn')}
         </Button>
+        {offer.osiedle?.id ? (
+          <Button variant="ghost" size="sm" to={`/mapa?osiedle_id=${offer.osiedle.id}`}>
+            <MapPin size={15} aria-hidden="true" />
+            {t('listingDetail.showDistrictOnMap')}
+          </Button>
+        ) : null}
         <Button variant="ghost" size="sm" to="/oferty">
           {t('listingDetail.allOffersBtn')}
         </Button>

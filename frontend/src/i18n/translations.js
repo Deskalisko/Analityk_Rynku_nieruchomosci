@@ -203,6 +203,7 @@ export const translations = {
     },
     listingDetail: {
       backBtn: 'Wróć',
+      showDistrictOnMap: 'Pokaż osiedle na mapie',
       allOffersBtn: 'Wszystkie oferty',
       anomalyBadge: 'Anomalia DBSCAN',
       borderlineBadge: 'Oferta graniczna FCM',
@@ -646,6 +647,7 @@ export const translations = {
     },
     listingDetail: {
       backBtn: 'Back',
+      showDistrictOnMap: 'Show district on map',
       allOffersBtn: 'All listings',
       anomalyBadge: 'DBSCAN anomaly',
       borderlineBadge: 'FCM borderline',

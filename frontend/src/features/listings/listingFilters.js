@@ -48,7 +48,10 @@ function clampNumber(raw, fallback, min, max) {
 
 export function parseFiltersFromSearchParams(searchParams) {
   const q = searchParams.get('q') ?? ''
-  const osiedleId = searchParams.get('osiedle_id') ?? ''
+  const rawOsiedle = searchParams.get('osiedle_id')
+  const parsedOsiedle = rawOsiedle !== null && rawOsiedle !== '' ? Number(rawOsiedle) : NaN
+  const osiedleId =
+    Number.isInteger(parsedOsiedle) && parsedOsiedle > 0 ? String(parsedOsiedle) : ''
   const rawKlastr = searchParams.get('klastr_id')
   const klastrId =
     rawKlastr !== null && ['-1', '0', '1', '2'].includes(rawKlastr) ? rawKlastr : ''

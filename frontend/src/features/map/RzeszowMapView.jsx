@@ -157,6 +157,7 @@ export function RzeszowMapView() {
         onUpdateFilters={updateFilters}
         onResetFilters={resetFilters}
         hidePerPage
+        hideSort
       />
 
       {loading && !state.hasLoadedOnce ? (
