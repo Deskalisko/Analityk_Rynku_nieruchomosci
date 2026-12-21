@@ -66,6 +66,11 @@ export function HttpErrorView({
           <ValidationErrors
             errors={isDetailsObject ? details : null}
             message={detailsMessage}
+            title={
+              resolvedCode === 422
+                ? t('common.validationSummaryTitle')
+                : t('common.errorDetailsTitle')
+            }
           />
         )}
 

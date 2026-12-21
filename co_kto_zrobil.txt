@@ -44,3 +44,4 @@ kamil -> #53 interaktywna mapa Rzeszowa w Reactcie (Leaflet + OSM, obrysy osiedl
 dominik -> poprawka centrowania mapy po osiedle_id, auto-przeliczanie klastrow AI na starcie Dockera (ai:przelicz-startowe) i drobna poprawka liczby osiedli
 dominik -> #62 tabela zgloszen zmian stawek czynszu w panelu admina (SFWP, daty od-do, roznica stawek, zatwierdzanie i odrzucanie)
 dominik -> #63 panel analityczny AI w panelu admina (wykresy MAE/RMSE i metraz vs cena, metryki FCM/K-Means/DBSCAN, lista anomalii i przeliczanie modeli)
+kamil -> #55 ekrany logowania, rejestracji, i odzyskiwania hasla w Reactcie

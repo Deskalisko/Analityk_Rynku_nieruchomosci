@@ -826,6 +826,32 @@ docker exec analityk_frontend npm run lint
 docker exec analityk_frontend npm run build
 ```
 
+31. **Logowanie, rejestracja, 2FA (TOTP) i reset hasła w Reactcie (`#55`):**
+
+Widoki autoryzacji w SPA obsługujące rejestrację użytkownika, dwuetapowe logowanie z 6-cyfrowym kodem Google Authenticator (HTTP `202` -> drugi krok 2FA) oraz odzyskiwanie hasła z formularzem generowania i ustawienia nowego hasła (`dev_token` w środowisku lokalnym). Wszystkie ekrany korzystają z wspólnych komponentów (`Card`, `Form`, `Input`, `ValidationErrors`), motywów jasnego/ciemnego oraz przełącznika języka PL/EN.
+
+Widoki i trasy:
+
+- `http://localhost:5173/logowanie` — formularz logowania i drugi krok weryfikacji 2FA (`POST /api/auth/login`)
+- `http://localhost:5173/rejestracja` — formularz zakładania nowego konta (`POST /api/auth/register`)
+- `http://localhost:5173/odzyskiwanie-hasla` — formularz żądania resetu hasła (`POST /api/auth/forgot-password`)
+- `http://localhost:5173/reset-hasla` (oraz `/reset-password`) — formularz ustawienia nowego hasła (`POST /api/auth/reset-password`)
+
+Jak sprawdzić:
+
+- Otwórz `http://localhost:5173/logowanie`, zaloguj się np. kontem `admin@analityk.pl` / `Admin123!` albo `user@analityk.pl` / `User123!` i sprawdź przekierowanie oraz stan sesji w nagłówku.
+- Jeśli konto ma włączone 2FA (TOTP), po poprawnym haśle otworzy się drugi krok logowania na 6-cyfrowy kod z Google Authenticator.
+- Przetestuj rejestrację na `/rejestracja` oraz pełny przepływ resetu hasła na `/odzyskiwanie-hasla` -> `/reset-hasla`.
+- Sprawdź lint i build w kontenerze `analityk_frontend`:
+
+```powershell
+docker exec analityk_frontend npm run lint
+```
+
+```powershell
+docker exec analityk_frontend npm run build
+```
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

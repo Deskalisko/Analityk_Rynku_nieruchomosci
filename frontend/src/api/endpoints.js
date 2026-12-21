@@ -34,6 +34,21 @@ export async function loginUser(payload) {
   return data
 }
 
+export async function registerUser(payload) {
+  const { data } = await apiClient.post('/auth/register', payload)
+  return data
+}
+
+export async function forgotPassword(payload) {
+  const { data } = await apiClient.post('/auth/forgot-password', payload)
+  return data
+}
+
+export async function resetPassword(payload) {
+  const { data } = await apiClient.post('/auth/reset-password', payload)
+  return data
+}
+
 export async function logoutUser() {
   const { data } = await apiClient.post('/auth/logout')
   return data

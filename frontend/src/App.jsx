@@ -19,6 +19,12 @@ const ProfilePage = lazy(() =>
 const RegisterPage = lazy(() =>
   import('./pages/AccountPages').then((m) => ({ default: m.RegisterPage }))
 )
+const ForgotPasswordPage = lazy(() =>
+  import('./pages/AccountPages').then((m) => ({ default: m.ForgotPasswordPage }))
+)
+const ResetPasswordPage = lazy(() =>
+  import('./pages/AccountPages').then((m) => ({ default: m.ResetPasswordPage }))
+)
 const AdminAiAnalyticsPage = lazy(() =>
   import('./pages/AdminPages').then((m) => ({ default: m.AdminAiAnalyticsPage }))
 )
@@ -83,6 +89,9 @@ function App() {
                     <Route path="/wycena" element={<ValuationPage />} />
                     <Route path="/logowanie" element={<LoginPage />} />
                     <Route path="/rejestracja" element={<RegisterPage />} />
+                    <Route path="/odzyskiwanie-hasla" element={<ForgotPasswordPage />} />
+                    <Route path="/reset-hasla" element={<ResetPasswordPage />} />
+                    <Route path="/reset-password" element={<ResetPasswordPage />} />
 
                     <Route element={<ProtectedRoute />}>
                       <Route path="/profil" element={<ProfilePage />} />
