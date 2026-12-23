@@ -183,6 +183,7 @@ class AuthApiTest extends TestCase
         ]);
 
         $token = $user->createToken('auth_token')->plainTextToken;
+        $otherToken = $user->createToken('other_device')->plainTextToken;
 
         $this->withToken($token)
             ->putJson('/api/user', [
@@ -215,6 +216,18 @@ class AuthApiTest extends TestCase
                 'password_confirmation' => 'NoweHaslo123!',
             ])
             ->assertOk();
+
+        // Po zmianie hasła obecny token zostaje, a token z innego urządzenia jest unieważniony
+        $this->assertSame(
+            1,
+            $user->tokens()->where('name', 'auth_token')->count()
+        );
+        $this->assertSame(
+            0,
+            $user->tokens()->where('name', 'other_device')->count()
+        );
+        $this->withToken($token)->getJson('/api/user')->assertOk();
+        $this->assertNotEmpty($otherToken);
 
         $this->postJson('/api/auth/login', [
             'email' => 'jan.zmieniony@analityk.pl',

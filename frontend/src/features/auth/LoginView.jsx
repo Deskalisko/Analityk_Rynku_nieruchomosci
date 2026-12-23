@@ -28,7 +28,9 @@ export function LoginView() {
   const [error, setError] = useState(null)
 
   const redirectTo =
-    typeof location.state?.from === 'string' && location.state.from.startsWith('/')
+    typeof location.state?.from === 'string' &&
+    location.state.from.startsWith('/') &&
+    !location.state.from.startsWith('//')
       ? location.state.from
       : '/'
 

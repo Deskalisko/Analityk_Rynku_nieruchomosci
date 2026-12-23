@@ -859,7 +859,7 @@ Widok `/profil` umożliwia zalogowanemu użytkownikowi edycję danych konta (imi
 Widok i wykorzystywane endpointy:
 
 - `http://localhost:5173/profil` — profil użytkownika (wymaga zalogowania, obsługuje PL / EN i oba motywy)
-- `GET /api/user`, `PUT /api/user` — podgląd i aktualizacja danych konta
+- `GET /api/user`, `PUT/PATCH /api/user` — podgląd i aktualizacja danych konta (przy zmianie hasła pozostałe aktywne tokeny są unieważniane)
 - `POST /api/auth/totp/setup`, `POST /api/auth/totp/enable`, `POST /api/auth/totp/disable` — konfiguracja TOTP
 
 Jak sprawdzić:

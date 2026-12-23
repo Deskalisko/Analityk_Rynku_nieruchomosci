@@ -381,6 +381,126 @@ paths:
                 $ref: '#/components/schemas/UserAuthSummary'
         '401':
           description: Brak uwierzytelnienia
+    put:
+      tags: [Auth]
+      summary: Aktualizacja danych profilu zalogowanego użytkownika i opcjonalna zmiana hasła
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                  example: Jan Kowalski
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                  example: user@analityk.pl
+                current_password:
+                  type: string
+                  format: password
+                  nullable: true
+                  example: User123!
+                password:
+                  type: string
+                  format: password
+                  nullable: true
+                  minLength: 8
+                  example: NoweHaslo123!
+                password_confirmation:
+                  type: string
+                  format: password
+                  nullable: true
+                  example: NoweHaslo123!
+      responses:
+        '200':
+          description: Dane konta zostały zaktualizowane (przy zmianie hasła pozostałe tokeny są unieważniane)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/UserAuthSummary'
+        '401':
+          description: Brak uwierzytelnienia
+        '422':
+          description: Błąd walidacji lub nieprawidłowe obecne hasło
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+    patch:
+      tags: [Auth]
+      summary: Aktualizacja danych profilu zalogowanego użytkownika i opcjonalna zmiana hasła (alias PUT)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                  example: Jan Kowalski
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                  example: user@analityk.pl
+                current_password:
+                  type: string
+                  format: password
+                  nullable: true
+                  example: User123!
+                password:
+                  type: string
+                  format: password
+                  nullable: true
+                  minLength: 8
+                  example: NoweHaslo123!
+                password_confirmation:
+                  type: string
+                  format: password
+                  nullable: true
+                  example: NoweHaslo123!
+      responses:
+        '200':
+          description: Dane konta zostały zaktualizowane (przy zmianie hasła pozostałe tokeny są unieważniane)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/UserAuthSummary'
+        '401':
+          description: Brak uwierzytelnienia
+        '422':
+          description: Błąd walidacji lub nieprawidłowe obecne hasło
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
   /auth/logout:
     post:
       tags: [Auth]

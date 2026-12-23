@@ -240,6 +240,15 @@ class AuthController extends Controller
 
         $user->update($payload);
 
+        if ($newPassword) {
+            $currentTokenId = $user->currentAccessToken()?->id;
+            $tokensQuery = $user->tokens();
+            if ($currentTokenId !== null) {
+                $tokensQuery->where('id', '!=', $currentTokenId);
+            }
+            $tokensQuery->delete();
+        }
+
         return response()->json([
             'message' => 'Dane konta zostały zaktualizowane.',
             'user' => [
