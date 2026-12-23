@@ -21,6 +21,7 @@ export function RegisterView() {
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [telefon, setTelefon] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -88,6 +89,7 @@ export function RegisterView() {
       const data = await registerUser({
         name: trimmedName,
         email: trimmedEmail,
+        telefon: telefon.trim() || null,
         password,
         password_confirmation: passwordConfirmation,
       })
@@ -145,6 +147,17 @@ export function RegisterView() {
             onChange={(e) => setEmail(e.target.value)}
             error={getFieldError(error?.errors, 'email', language)}
             autoComplete="email"
+          />
+
+          <Input
+            label={t('auth.register.phoneLabel')}
+            type="tel"
+            placeholder={t('auth.register.phonePlaceholder')}
+            hint={t('auth.register.phoneHint')}
+            value={telefon}
+            onChange={(e) => setTelefon(e.target.value)}
+            error={getFieldError(error?.errors, 'telefon', language)}
+            autoComplete="tel"
           />
 
           <PasswordInput

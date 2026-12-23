@@ -36,6 +36,7 @@ export function RzeszowMapView() {
 
   const rawColorMode = searchParams.get('color')
   const colorMode = MAP_COLOR_MODES.includes(rawColorMode) ? rawColorMode : 'cena'
+  const highlightedListingId = searchParams.get('oferta_id') || ''
 
   const filters = useMemo(
     () => parseFiltersFromSearchParams(searchParams),
@@ -50,15 +51,18 @@ export function RzeszowMapView() {
   const loading = state.settledKey !== requestKey
 
   const updateFilters = useCallback(
-    (patch) => {
+    (patch, { clearHighlight = false } = {}) => {
       const next = { ...filters, ...patch }
       const nextParams = buildSearchParamsFromFilters(next)
       if (colorMode !== 'cena') {
         nextParams.set('color', colorMode)
       }
+      if (!clearHighlight && highlightedListingId) {
+        nextParams.set('oferta_id', highlightedListingId)
+      }
       setSearchParams(nextParams, { replace: false })
     },
-    [filters, colorMode, setSearchParams]
+    [filters, colorMode, highlightedListingId, setSearchParams]
   )
 
   const resetFilters = useCallback(() => {
@@ -69,15 +73,26 @@ export function RzeszowMapView() {
     setSearchParams(nextParams, { replace: false })
   }, [colorMode, setSearchParams])
 
+  const handleClearHighlight = useCallback(() => {
+    const nextParams = buildSearchParamsFromFilters(filters)
+    if (colorMode !== 'cena') {
+      nextParams.set('color', colorMode)
+    }
+    setSearchParams(nextParams, { replace: true })
+  }, [filters, colorMode, setSearchParams])
+
   const handleColorModeChange = useCallback(
     (nextMode) => {
       const nextParams = buildSearchParamsFromFilters(filters)
       if (nextMode !== 'cena') {
         nextParams.set('color', nextMode)
       }
+      if (highlightedListingId) {
+        nextParams.set('oferta_id', highlightedListingId)
+      }
       setSearchParams(nextParams, { replace: false })
     },
-    [filters, setSearchParams]
+    [filters, highlightedListingId, setSearchParams]
   )
 
   const listQueryString = useMemo(() => {
@@ -158,6 +173,7 @@ export function RzeszowMapView() {
         onResetFilters={resetFilters}
         hidePerPage
         hideSort
+        defaultOpen={false}
       />
 
       {loading && !state.hasLoadedOnce ? (
@@ -179,9 +195,11 @@ export function RzeszowMapView() {
             listings={state.items}
             osiedla={osiedla}
             selectedOsiedleId={filters.osiedle_id}
+            highlightedListingId={highlightedListingId}
             onSelectOsiedle={(nextOsiedleId) =>
-              updateFilters({ osiedle_id: nextOsiedleId, page: 1 })
+              updateFilters({ osiedle_id: nextOsiedleId, page: 1 }, { clearHighlight: true })
             }
+            onClearHighlight={handleClearHighlight}
             colorMode={colorMode}
             onColorModeChange={handleColorModeChange}
             showBoundaries={showBoundaries}

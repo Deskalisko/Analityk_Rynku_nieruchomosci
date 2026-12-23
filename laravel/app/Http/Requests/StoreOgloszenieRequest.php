@@ -18,6 +18,8 @@ class StoreOgloszenieRequest extends FormRequest
             'spoldzielnia_id' => ['nullable', 'integer', 'exists:spoldzielnie,id'],
             'tytul' => ['required', 'string', 'min:3', 'max:255'],
             'opis' => ['nullable', 'string', 'max:5000'],
+            'telefon_kontaktowy' => ['sometimes', 'nullable', 'string', 'max:30', 'regex:/^[0-9+\s\-()]{6,30}$/'],
+            'zapisz_telefon_w_profilu' => ['sometimes', 'boolean'],
             'cena' => ['required', 'numeric', 'gt:0', 'max:100000000'],
             'metraz' => ['required', 'numeric', 'gt:0', 'max:10000'],
             'liczba_pokoi' => ['required', 'integer', 'min:1', 'max:20'],

@@ -189,11 +189,13 @@ class AuthApiTest extends TestCase
             ->putJson('/api/user', [
                 'name' => 'Jan Zmieniony',
                 'email' => 'jan.zmieniony@analityk.pl',
+                'telefon' => '+48 611 222 333',
                 'rola' => 'admin',
             ])
             ->assertOk()
             ->assertJsonPath('user.name', 'Jan Zmieniony')
             ->assertJsonPath('user.email', 'jan.zmieniony@analityk.pl')
+            ->assertJsonPath('user.telefon', '+48 611 222 333')
             ->assertJsonPath('user.rola', 'user');
 
         $this->withToken($token)

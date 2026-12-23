@@ -1,5 +1,5 @@
-import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ChevronDown, ChevronUp, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Form } from '../../components/ui/Form'
@@ -30,8 +30,11 @@ export function ListingsFilterBar({
   onResetFilters,
   hidePerPage = false,
   hideSort = false,
+  defaultOpen = false,
 }) {
   const { t } = useLanguage()
+  const panelId = useId()
+  const [isOpen, setIsOpen] = useState(defaultOpen)
   const [searchDraft, setSearchDraft] = useState(filters.q)
   const [syncedPropQ, setSyncedPropQ] = useState(filters.q)
   const activeCount = countActiveFilters(filters)
@@ -85,23 +88,47 @@ export function ListingsFilterBar({
 
   return (
     <Card
+      className={`arn-filters-card ${isOpen ? 'is-open' : 'is-collapsed'}`.trim()}
       title={
         <span className="arn-filters-title">
           <SlidersHorizontal size={17} aria-hidden="true" />
           {t('listings.filtersTitle')}
+          {activeCount > 0 ? (
+            <span className="arn-badge arn-badge--accent mono">
+              {activeCount}
+            </span>
+          ) : null}
         </span>
       }
-      subtitle={t('listings.filtersSubtitle')}
+      subtitle={isOpen ? t('listings.filtersSubtitle') : undefined}
       action={
-        totalCount !== null ? (
-          <span className="arn-badge arn-badge--accent mono">
-            {totalCount} {t('listings.resultsUnit')}
-          </span>
-        ) : null
+        <div className="arn-filters-head-actions">
+          {totalCount !== null ? (
+            <span className="arn-badge arn-badge--neutral mono">
+              {totalCount} {t('listings.resultsUnit')}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className={`arn-filters-toggle-btn ${isOpen ? 'is-open' : ''}`.trim()}
+            aria-expanded={isOpen}
+            aria-controls={panelId}
+            onClick={() => setIsOpen((prev) => !prev)}
+          >
+            <span>{isOpen ? t('map.hideFilters') : t('map.showFilters')}</span>
+            {isOpen ? (
+              <ChevronUp size={16} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={16} aria-hidden="true" />
+            )}
+          </button>
+        </div>
       }
     >
-      <Form onSubmit={handleSubmit} loading={false}>
-        <div className="arn-filters-stack">
+      {isOpen ? (
+        <div id={panelId} className="arn-filters-panel">
+          <Form onSubmit={handleSubmit} loading={false}>
+            <div className="arn-filters-stack">
           <ValidationErrors errors={validationErrors} message={validationMessage} />
 
           <div className="arn-filters-grid">
@@ -250,8 +277,10 @@ export function ListingsFilterBar({
               </Button>
             </div>
           </div>
+            </div>
+          </Form>
         </div>
-      </Form>
+      ) : null}
     </Card>
   )
 }

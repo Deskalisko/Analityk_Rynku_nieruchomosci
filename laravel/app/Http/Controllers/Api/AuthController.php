@@ -31,9 +31,13 @@ class AuthController extends Controller
      */
     public function register(RegisterRequest $request): JsonResponse
     {
+        $telefonRaw = $request->validated('telefon');
+        $telefon = is_string($telefonRaw) && trim($telefonRaw) !== '' ? trim($telefonRaw) : null;
+
         $user = User::create([
             'name' => $request->validated('name'),
             'email' => $request->validated('email'),
+            'telefon' => $telefon,
             'password' => $request->validated('password'),
             'rola' => 'user',
             'totp_enabled' => false,
@@ -48,6 +52,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'telefon' => $user->telefon,
                 'rola' => $user->rola,
                 'totp_enabled' => $user->totp_enabled,
                 'zablokowany' => $user->zablokowany,
@@ -101,6 +106,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'telefon' => $user->telefon,
                 'rola' => $user->rola,
                 'totp_enabled' => $user->totp_enabled,
                 'zablokowany' => $user->zablokowany,
@@ -234,6 +240,11 @@ class AuthController extends Controller
             'email' => $request->validated('email'),
         ];
 
+        if ($request->exists('telefon')) {
+            $telefonRaw = $request->validated('telefon');
+            $payload['telefon'] = is_string($telefonRaw) && trim($telefonRaw) !== '' ? trim($telefonRaw) : null;
+        }
+
         if ($newPassword) {
             $payload['password'] = $newPassword;
         }
@@ -255,6 +266,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'telefon' => $user->telefon,
                 'rola' => $user->rola,
                 'totp_enabled' => $user->totp_enabled,
                 'zablokowany' => $user->zablokowany,

@@ -905,6 +905,30 @@ Jak sprawdzić:
 - Usuń testową ofertę przyciskiem **Usuń** -> **Potwierdź usunięcie**.
 - Na `/oferty/{id}` sprawdź, że właściciel i administrator widzą przyciski **Edytuj** oraz **Usuń**.
 
+34. **Galeria wielu zdjęć, wyróżnienie oferty na mapie, zwijane filtry i nowa stopka** — w bazie dodano kolumnę JSON `galeria` (`OgloszeniaGaleriaSeeder`), dzięki czemu każde z `220` ogłoszeń ma `5` unikalnych zdjęć z puli Wikimedia Commons (`galeria_urls` w API). Nie zmieniano cech liczbowych ani liczby wierszy, więc modele AI nie wymagały ponownego trenowania.
+    - Na `/oferty/{id}` działa galeria ze strzałkami, paskiem miniatur i pełnym ekranem (`ArrowLeft`/`ArrowRight`/`Escape` oraz swipe na telefonie).
+    - Po kliknięciu **Pokaż osiedle na mapie** otwiera się `/mapa?osiedle_id=...&oferta_id=...`: mapa przybliża się do wybranego mieszkania i wyróżnia jego pinezkę pulsującym znacznikiem oraz paskiem podsumowania.
+    - Zwijanie filtrów działa teraz w **jednej wspólnej karcie** (bez dublowania paska i licznika wyników) na `/oferty`, `/mapa` oraz `/admin/zgloszenia-czynszu`, domyślnie zwinięte.
+    - Stopka ma układ 3-kolumnowy z linkami do nawigacji, konta i dokumentacji Swagger (`/api/documentation`).
+
+Jak sprawdzić w przeglądarce:
+- Otwórz `/oferty` — filtry startują zwinięte w jednej karcie (przycisk **Pokaż filtry**), a na kartach ofert widać licznik zdjęć (np. `5`).
+- Wejdź w `/oferty/9`, przełączaj zdjęcia strzałkami lub miniaturami, otwórz pełny ekran i zamknij klawiszem `Escape`.
+- Kliknij **Pokaż osiedle na mapie** — mapa przybliża się do oferty nr `9`, wyróżnia ją pulsującym znacznikiem, a filtry są zwinięte w jednej karcie nad mapą.
+
+35. **Kontakt ze sprzedającym, odświeżony pasek nawigacji i aktualizacja OpenAPI** — do tabel `uzytkownicy` (`telefon`) i `ogloszenia` (`telefon_kontaktowy`) dodano opcjonalny numer telefonu. Numer można podać przy rejestracji, w profilu (`/profil`) albo przy dodawaniu i edycji ogłoszenia (z opcją zapisania go w profilu).
+    - Lista `GET /api/ogloszenia` nie zwraca danych kontaktowych (`kontakt`, `email`, `telefon`).
+    - Szczegóły `GET /api/ogloszenia/{id}` zwracają obiekt `kontakt` (`imie`, `telefon`, `email`).
+    - Na `/oferty/{id}` obok opisu pojawiła się karta **Kontakt ze sprzedającym** z przyciskiem odsłaniania danych, linkiem `tel:`, kopiowaniem numeru i linkiem `mailto:`.
+    - W górnym pasku nawigacji oddzielono sekcję publiczną od konta cienkim separatorem, a zamiast tekstu `Wyloguj (Imię)` jest pigułka profilu prowadząca do `/profil` i osobny przycisk wylogowania.
+    - Zaktualizowano specyfikacje Swaggera: `laravel/public/openapi/kamil.yaml` (`telefon`) oraz `laravel/public/openapi/nikolas.yaml` (`galeria`, `galeria_urls`, `telefon_kontaktowy`, `zapisz_telefon_w_profilu`, `kontakt`).
+
+Jak sprawdzić w przeglądarce:
+- Wejdź na `/oferty/9`, w karcie **Kontakt ze sprzedającym** kliknij **Pokaż dane kontaktowe**, skopiuj numer i sprawdź link `mailto:`.
+- Zaloguj się jako `user@analityk.pl` / `User123!` — w górnym pasku kliknij pigułkę z imieniem **Jan**, zmień numer telefonu w `/profil` i zapisz.
+- Otwórz `/moje-ogloszenia/nowe` i sprawdź, że numer telefonu z profilu podstawia się automatycznie.
+- Otwórz `http://localhost:8000/api/documentation` i sprawdź pola `telefon`, `kontakt` oraz `galeria_urls` w schematach `kamil.yaml` i `nikolas.yaml`.
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

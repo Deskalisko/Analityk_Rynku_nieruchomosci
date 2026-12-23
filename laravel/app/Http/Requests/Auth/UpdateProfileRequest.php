@@ -23,6 +23,7 @@ class UpdateProfileRequest extends FormRequest
                 'max:255',
                 Rule::unique('uzytkownicy', 'email')->ignore($this->user()?->id),
             ],
+            'telefon' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\s\-()]{6,30}$/'],
             'current_password' => ['nullable', 'required_with:password', 'string'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ];

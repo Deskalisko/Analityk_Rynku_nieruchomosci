@@ -34,6 +34,7 @@ export function ProfileView() {
 
   const [name, setName] = useState(() => user?.name || '')
   const [email, setEmail] = useState(() => user?.email || '')
+  const [telefon, setTelefon] = useState(() => user?.telefon || '')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -90,6 +91,7 @@ export function ProfileView() {
       const payload = {
         name: trimmedName,
         email: trimmedEmail,
+        telefon: telefon.trim() || null,
       }
       if (wantsPasswordChange) {
         payload.current_password = currentPassword
@@ -288,6 +290,17 @@ export function ProfileView() {
               onChange={(e) => setEmail(e.target.value)}
               error={getFieldError(profileError?.errors, 'email', language)}
               autoComplete="email"
+            />
+
+            <Input
+              label={t('profile.phoneLabel')}
+              type="tel"
+              placeholder={t('profile.phonePlaceholder')}
+              hint={t('profile.phoneHint')}
+              value={telefon}
+              onChange={(e) => setTelefon(e.target.value)}
+              error={getFieldError(profileError?.errors, 'telefon', language)}
+              autoComplete="tel"
             />
 
             <div className="arn-profile-section-divider">

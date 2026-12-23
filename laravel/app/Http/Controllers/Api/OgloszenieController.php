@@ -140,7 +140,7 @@ class OgloszenieController extends Controller
         }
 
         $ogloszenie->load([
-            'uzytkownik:id,name',
+            'uzytkownik:id,name,email,telefon',
             'osiedle:id,nazwa,srednia_cena_m2,centrum_lat,centrum_lon',
             'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
         ]);
@@ -164,12 +164,18 @@ class OgloszenieController extends Controller
         $osiedle = Osiedle::findOrFail($validated['osiedle_id']);
 
         $dane = [
-            ...$validated,
+            ...Arr::except($validated, ['zapisz_telefon_w_profilu']),
             'uzytkownik_id' => $request->user()->id,
             'lat' => $validated['lat'] ?? $osiedle->centrum_lat ?? 50.0413,
             'lon' => $validated['lon'] ?? $osiedle->centrum_lon ?? 21.9990,
             'aktywne' => $validated['aktywne'] ?? true,
         ];
+
+        if (array_key_exists('telefon_kontaktowy', $dane)) {
+            $dane['telefon_kontaktowy'] = is_string($dane['telefon_kontaktowy']) && trim($dane['telefon_kontaktowy']) !== ''
+                ? trim($dane['telefon_kontaktowy'])
+                : null;
+        }
 
         if ($request->hasFile('obrazek')) {
             $dane['obrazek'] = $this->zapiszObrazek($request->file('obrazek'));
@@ -201,10 +207,15 @@ class OgloszenieController extends Controller
 
         $ogloszenie = Ogloszenie::create($dane);
 
+        $telefonKontaktowy = $dane['telefon_kontaktowy'] ?? null;
+        if ($telefonKontaktowy !== null && $request->boolean('zapisz_telefon_w_profilu')) {
+            $request->user()->update(['telefon' => $telefonKontaktowy]);
+        }
+
         $wykrycie = $this->wykrywanieCzynszu->sprawdzIZglos($ogloszenie, $request->user()->id);
 
         $ogloszenie->load([
-            'uzytkownik:id,name',
+            'uzytkownik:id,name,email,telefon',
             'osiedle:id,nazwa,srednia_cena_m2',
             'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
         ]);
@@ -221,7 +232,13 @@ class OgloszenieController extends Controller
 
         $validated = $request->validated();
         $staryObrazek = $ogloszenie->obrazek;
-        $dane = Arr::except($validated, ['uzytkownik_id', 'usun_obrazek']);
+        $dane = Arr::except($validated, ['uzytkownik_id', 'usun_obrazek', 'zapisz_telefon_w_profilu']);
+
+        if (array_key_exists('telefon_kontaktowy', $dane)) {
+            $dane['telefon_kontaktowy'] = is_string($dane['telefon_kontaktowy']) && trim($dane['telefon_kontaktowy']) !== ''
+                ? trim($dane['telefon_kontaktowy'])
+                : null;
+        }
 
         if ($request->hasFile('obrazek')) {
             $dane['obrazek'] = $this->zapiszObrazek($request->file('obrazek'));
@@ -276,10 +293,19 @@ class OgloszenieController extends Controller
             $ogloszenie->save();
         }
 
+        if (
+            array_key_exists('telefon_kontaktowy', $dane)
+            && $dane['telefon_kontaktowy'] !== null
+            && $request->user()->id === $ogloszenie->uzytkownik_id
+            && $request->boolean('zapisz_telefon_w_profilu')
+        ) {
+            $request->user()->update(['telefon' => $dane['telefon_kontaktowy']]);
+        }
+
         $wykrycie = $this->wykrywanieCzynszu->sprawdzIZglos($ogloszenie, $request->user()->id);
 
         $ogloszenie->load([
-            'uzytkownik:id,name',
+            'uzytkownik:id,name,email,telefon',
             'osiedle:id,nazwa,srednia_cena_m2',
             'spoldzielnia:id,nazwa,skrot,aktualny_czynsz_m2',
         ]);

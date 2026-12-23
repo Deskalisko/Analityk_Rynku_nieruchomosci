@@ -44,6 +44,14 @@ class OgloszeniaApiTest extends TestCase
                 ],
             ]);
 
+        // Lista nie ujawnia danych kontaktowych (telefon/email) w odpowiedzi zbiorczej
+        $this->getJson('/api/ogloszenia?per_page=1&page=1')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.kontakt')
+            ->assertJsonMissingPath('data.0.telefon_kontaktowy')
+            ->assertJsonMissingPath('data.0.uzytkownik.email')
+            ->assertJsonMissingPath('data.0.uzytkownik.telefon');
+
         // Filtrowanie po cenie, metrazu, pokojach i osiedlu
         $srodmiescie = Osiedle::where('nazwa', 'Śródmieście')->firstOrFail();
         $filtered = $this->getJson("/api/ogloszenia?osiedle_id={$srodmiescie->id}&cena_min=300000&cena_max=900000&metraz_min=30&metraz_max=80&liczba_pokoi=2")
@@ -126,7 +134,12 @@ class OgloszeniaApiTest extends TestCase
             ->assertJsonPath('data.id', $ogloszenie->id)
             ->assertJsonPath('data.fcm.klastr_id', 1)
             ->assertJsonPath('data.fcm.czy_graniczna', true)
-            ->assertJsonPath('data.fcm.przynaleznosci_proc.Standardowy', 58);
+            ->assertJsonPath('data.fcm.przynaleznosci_proc.Standardowy', 58)
+            ->assertJsonStructure([
+                'data' => [
+                    'kontakt' => ['imie', 'telefon', 'email'],
+                ],
+            ]);
 
         Http::fake([
             '*/api/ai/assign-cluster' => fn () => throw new ConnectionException('Connection refused'),
@@ -174,13 +187,22 @@ class OgloszeniaApiTest extends TestCase
         $this->deleteJson("/api/ogloszenia/{$existing->id}")->assertUnauthorized();
 
         // User A tworzy ogloszenie (lat/lon uzupelnione automatycznie z osiedla)
+        $userA->update(['telefon' => null]);
         Sanctum::actingAs($userA);
 
-        $createResponse = $this->postJson('/api/ogloszenia', $payload);
+        $createResponse = $this->postJson('/api/ogloszenia', [
+            ...$payload,
+            'telefon_kontaktowy' => '+48 500 600 700',
+            'zapisz_telefon_w_profilu' => true,
+        ]);
         $createResponse->assertCreated()
             ->assertJsonPath('data.uzytkownik_id', $userA->id)
             ->assertJsonPath('data.tytul', 'Nowoczesne 3-pokojowe mieszkanie z balkonem')
+            ->assertJsonPath('data.telefon_kontaktowy', '+48 500 600 700')
+            ->assertJsonPath('data.kontakt.telefon', '+48 500 600 700')
             ->assertJsonPath('data.aktywne', true);
+
+        $this->assertSame('+48 500 600 700', $userA->fresh()->telefon);
 
         $createdId = $createResponse->json('data.id');
         $created = Ogloszenie::findOrFail($createdId);

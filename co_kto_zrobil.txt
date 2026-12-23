@@ -48,3 +48,6 @@ kamil -> #55 ekrany logowania, rejestracji, i odzyskiwania hasla w Reactcie
 kamil -> #59 profil uzytkownika (edycja danych konta i zmiana hasla PUT /api/user, kod QR TOTP offline, aktywacja i dezaktywacja 2FA Google Authenticator, testy i README.md)
 dominik -> poprawki (uniewaznianie starych tokenow przy zmianie hasla)
 dominik -> #58 sygnalizacja nowej stawki czynszu w formularzu oferty oraz wdrozenie #57 (Moje ogloszenia, formularz z mapa Leaflet, upload zdjecia w proporcjach, Sugeruj cene AI, akcje wlasciciela w szczegolach, poprawki w OgloszenieController)
+dominik -> galeria wielu zdjec w ogloszeniach (kolumna galeria, OgloszeniaGaleriaSeeder, ListingGallery z lightboxem i licznik zdjec na kartach), wyroznienie konkretnej oferty na mapie (?oferta_id=), zwijane filtry na /oferty, /mapa i /admin/zgloszenia-czynszu, nowa stopka oraz poprawki responsywnosci CSS
+
+dominik -> kontakt ze sprzedajacym (telefon w rejestracji/profilu/ogloszeniach, karta kontaktu na /oferty/:id bez wycieku na liscie), odswiezony Navbar, aktualizacja OpenAPI (kamil.yaml, nikolas.yaml), ERD i dokumentacji md

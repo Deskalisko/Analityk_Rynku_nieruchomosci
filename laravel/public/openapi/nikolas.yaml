@@ -207,6 +207,11 @@ components:
         opis:
           type: string
           nullable: true
+        telefon_kontaktowy:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '+48 602 345 678'
         cena:
           type: number
           format: float
@@ -265,6 +270,30 @@ components:
           type: string
           nullable: true
           example: http://localhost:8000/storage/ogloszenia/mieszkanie.png
+        galeria:
+          type: array
+          items:
+            type: string
+        galeria_urls:
+          type: array
+          items:
+            type: string
+        kontakt:
+          type: object
+          nullable: true
+          description: Zwracane wyłącznie w widoku szczegółów GET /api/ogloszenia/{id} (ukryte na liście).
+          properties:
+            imie:
+              type: string
+              example: Jan Kowalski
+            telefon:
+              type: string
+              nullable: true
+              example: '+48 602 345 678'
+            email:
+              type: string
+              format: email
+              example: user@analityk.pl
         aktywne:
           type: boolean
           example: true
@@ -301,6 +330,14 @@ components:
           type: string
           nullable: true
           maxLength: 5000
+        telefon_kontaktowy:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '+48 602 345 678'
+        zapisz_telefon_w_profilu:
+          type: boolean
+          example: true
         cena:
           type: number
           format: float
@@ -357,6 +394,14 @@ components:
         opis:
           type: string
           nullable: true
+        telefon_kontaktowy:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '+48 602 345 678'
+        zapisz_telefon_w_profilu:
+          type: boolean
+          example: false
         cena:
           type: number
           format: float

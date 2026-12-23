@@ -17,12 +17,34 @@ class OgloszenieResource extends JsonResource
 
     public function toArray(Request $request): array
     {
-        $obrazekUrl = null;
-        if ($this->obrazek !== null && $this->obrazek !== '') {
-            $obrazekUrl = str_starts_with($this->obrazek, 'http://') || str_starts_with($this->obrazek, 'https://')
-                ? $this->obrazek
-                : Storage::disk('public')->url($this->obrazek);
+        $obrazekUrl = $this->resolveObrazekUrl($this->obrazek);
+
+        $galeriaRaw = is_array($this->galeria) ? $this->galeria : [];
+        $galeriaUrls = [];
+        $seenUrls = [];
+
+        if ($obrazekUrl !== null) {
+            $galeriaUrls[] = $obrazekUrl;
+            $seenUrls[$obrazekUrl] = true;
         }
+
+        foreach ($galeriaRaw as $item) {
+            if (! is_string($item)) {
+                continue;
+            }
+            $resolved = $this->resolveObrazekUrl($item);
+            if ($resolved !== null && ! isset($seenUrls[$resolved])) {
+                $seenUrls[$resolved] = true;
+                $galeriaUrls[] = $resolved;
+            }
+        }
+
+        $pokazKontakt = $this->relationLoaded('uzytkownik')
+            && $this->uzytkownik !== null
+            && (
+                array_key_exists('email', $this->uzytkownik->getAttributes())
+                || array_key_exists('telefon', $this->uzytkownik->getAttributes())
+            );
 
         $metraz = (float) $this->metraz;
         $cena = (float) $this->cena;
@@ -34,6 +56,7 @@ class OgloszenieResource extends JsonResource
             'spoldzielnia_id' => $this->spoldzielnia_id,
             'tytul' => $this->tytul,
             'opis' => $this->opis,
+            'telefon_kontaktowy' => $this->when($pokazKontakt, $this->telefon_kontaktowy),
             'cena' => $cena,
             'sugerowana_cena_ai' => $this->sugerowana_cena_ai !== null ? (float) $this->sugerowana_cena_ai : null,
             'metraz' => $metraz,
@@ -50,6 +73,8 @@ class OgloszenieResource extends JsonResource
                 : null,
             'obrazek' => $this->obrazek,
             'obrazek_url' => $obrazekUrl,
+            'galeria' => $galeriaRaw,
+            'galeria_urls' => $galeriaUrls,
             'aktywne' => (bool) $this->aktywne,
             'uzytkownik' => $this->whenLoaded('uzytkownik', function () {
                 if ($this->uzytkownik === null) {
@@ -61,6 +86,14 @@ class OgloszenieResource extends JsonResource
                     'name' => $this->uzytkownik->name,
                 ];
             }),
+            'kontakt' => $this->when(
+                $pokazKontakt,
+                fn () => [
+                    'imie' => $this->uzytkownik->name,
+                    'telefon' => $this->telefon_kontaktowy ?: $this->uzytkownik->telefon,
+                    'email' => $this->uzytkownik->email,
+                ]
+            ),
             'osiedle' => $this->whenLoaded('osiedle', function () {
                 if ($this->osiedle === null) {
                     return null;
@@ -93,5 +126,23 @@ class OgloszenieResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+    }
+
+    private function resolveObrazekUrl(?string $sciezka): ?string
+    {
+        if ($sciezka === null) {
+            return null;
+        }
+
+        $trimmed = trim($sciezka);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
+            return $trimmed;
+        }
+
+        return Storage::disk('public')->url($trimmed);
     }
 }

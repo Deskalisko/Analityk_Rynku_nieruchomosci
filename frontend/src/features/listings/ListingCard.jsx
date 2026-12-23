@@ -1,4 +1,4 @@
-import { ArrowUpRight, Building2, MapPin } from 'lucide-react'
+import { ArrowUpRight, Building2, Camera, MapPin } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../../context/useLanguage'
@@ -11,6 +11,11 @@ export function ListingCard({ listing, mediaAction = null }) {
   const [failedImageUrl, setFailedImageUrl] = useState(null)
 
   const imageUrl = listing.obrazek_url || null
+  const photoCount = Array.isArray(listing.galeria_urls)
+    ? listing.galeria_urls.length
+    : imageUrl
+      ? 1
+      : 0
   const showImage = Boolean(imageUrl) && failedImageUrl !== imageUrl
   const aiDiff = computeAiDiff(listing.cena, listing.sugerowana_cena_ai)
 
@@ -42,6 +47,16 @@ export function ListingCard({ listing, mediaAction = null }) {
         </div>
 
         {mediaAction ? <div className="arn-listing-action-pos">{mediaAction}</div> : null}
+
+        {photoCount > 1 ? (
+          <span
+            className="arn-listing-photo-count mono"
+            aria-label={`${photoCount} ${t('listingDetail.gallery.photosUnit')}`}
+          >
+            <Camera size={12} aria-hidden="true" />
+            {photoCount}
+          </span>
+        ) : null}
       </div>
 
       <div className="arn-listing-body">

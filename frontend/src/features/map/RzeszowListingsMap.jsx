@@ -1,6 +1,7 @@
-import { AlertTriangle, ArrowUpRight, Building2, Layers, MapPin, Palette } from 'lucide-react'
+import L from 'leaflet'
+import { AlertTriangle, ArrowUpRight, Building2, Layers, MapPin, Palette, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CircleMarker, GeoJSON, MapContainer, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { CircleMarker, GeoJSON, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import { Link } from 'react-router-dom'
 import { ClusterBadge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
@@ -15,36 +16,50 @@ import {
 import {
   DEFAULT_MAP_ZOOM,
   DISTRICT_FOCUS_ZOOM,
+  LISTING_FOCUS_ZOOM,
   RZESZOW_CENTER,
   getLegendItems,
   getPinStyle,
   toGeoJsonFeature,
 } from './mapHelpers'
 
-function MapViewController({ osiedla, selectedOsiedleId }) {
+function MapViewController({ osiedla, selectedOsiedleId, highlightedListing }) {
   const map = useMap()
-  const prevSelectionRef = useRef('')
+  const prevKeyRef = useRef('')
 
   useEffect(() => {
-    const nextId = selectedOsiedleId ? String(selectedOsiedleId) : ''
-    if (nextId === prevSelectionRef.current) {
+    const hId = highlightedListing?.id ? String(highlightedListing.id) : ''
+    const hLat = Number(highlightedListing?.lat)
+    const hLon = Number(highlightedListing?.lon)
+    const hasHighlight = Boolean(hId && Number.isFinite(hLat) && Number.isFinite(hLon))
+
+    const dId = selectedOsiedleId ? String(selectedOsiedleId) : ''
+    const nextKey = hasHighlight ? `listing:${hId}` : dId ? `district:${dId}` : 'all'
+
+    if (nextKey === prevKeyRef.current) {
       return
     }
 
-    if (!nextId) {
-      prevSelectionRef.current = ''
+    if (hasHighlight) {
+      prevKeyRef.current = nextKey
+      map.setView([hLat, hLon], LISTING_FOCUS_ZOOM, { animate: true })
+      return
+    }
+
+    if (!dId) {
+      prevKeyRef.current = nextKey
       map.setView(RZESZOW_CENTER, DEFAULT_MAP_ZOOM, { animate: true })
       return
     }
 
-    const match = osiedla.find((item) => String(item.id) === nextId)
+    const match = osiedla.find((item) => String(item.id) === dId)
     const lat = Number(match?.centrum_lat)
     const lon = Number(match?.centrum_lon)
     if (Number.isFinite(lat) && Number.isFinite(lon)) {
-      prevSelectionRef.current = nextId
+      prevKeyRef.current = nextKey
       map.setView([lat, lon], DISTRICT_FOCUS_ZOOM, { animate: true })
     }
-  }, [map, osiedla, selectedOsiedleId])
+  }, [map, osiedla, selectedOsiedleId, highlightedListing])
 
   return null
 }
@@ -124,7 +139,9 @@ export function RzeszowListingsMap({
   listings = [],
   osiedla = [],
   selectedOsiedleId = '',
+  highlightedListingId = '',
   onSelectOsiedle = null,
+  onClearHighlight = null,
   colorMode = 'cena',
   onColorModeChange,
   showBoundaries = true,
@@ -155,6 +172,28 @@ export function RzeszowListingsMap({
         return Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0 && lon !== 0
       }),
     [listings]
+  )
+
+  const highlightedListing = useMemo(() => {
+    if (!highlightedListingId) return null
+    return validListings.find((item) => String(item.id) === String(highlightedListingId)) || null
+  }, [validListings, highlightedListingId])
+
+  const regularListings = useMemo(() => {
+    if (!highlightedListing) return validListings
+    return validListings.filter((item) => String(item.id) !== String(highlightedListing.id))
+  }, [validListings, highlightedListing])
+
+  const beaconIcon = useMemo(
+    () =>
+      L.divIcon({
+        className: 'arn-map-beacon-wrap',
+        html: '<span class="arn-map-beacon-ring"></span><span class="arn-map-beacon-ring arn-map-beacon-ring--delay"></span><span class="arn-map-beacon-dot"></span>',
+        iconSize: [48, 48],
+        iconAnchor: [24, 24],
+        popupAnchor: [0, -16],
+      }),
+    []
   )
 
   const anomalyCount = useMemo(
@@ -226,6 +265,37 @@ export function RzeszowListingsMap({
         </div>
       </div>
 
+      {highlightedListing ? (
+        <div className="arn-map-focus-banner" role="status">
+          <div className="arn-map-focus-info">
+            <span className="arn-map-focus-dot" aria-hidden="true" />
+            <div className="arn-map-focus-text">
+              <span className="arn-map-focus-label">{t('map.highlightedLabel')}</span>
+              <strong className="arn-map-focus-title">{highlightedListing.tytul}</strong>
+              <span className="arn-map-focus-meta mono">
+                {formatCurrencyPln(highlightedListing.cena)} · {formatArea(highlightedListing.metraz)}
+              </span>
+            </div>
+          </div>
+          <div className="arn-map-focus-actions">
+            <Link to={`/oferty/${highlightedListing.id}`} className="arn-btn arn-btn--secondary arn-btn--sm">
+              {t('map.popupDetailsBtn')}
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
+            {typeof onClearHighlight === 'function' ? (
+              <button
+                type="button"
+                className="arn-btn arn-btn--ghost arn-btn--sm"
+                onClick={onClearHighlight}
+                aria-label={t('map.clearHighlight')}
+              >
+                <X size={15} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       <LoadingOverlay active={loading} label={t('map.loadingMap')}>
         <div className={`arn-map-box ${tall ? 'arn-map-box--tall' : ''}`.trim()}>
           <MapContainer
@@ -238,7 +308,11 @@ export function RzeszowListingsMap({
             scrollWheelZoom
             style={{ width: '100%', height: '100%' }}
           >
-            <MapViewController osiedla={osiedla} selectedOsiedleId={selectedOsiedleId} />
+            <MapViewController
+              osiedla={osiedla}
+              selectedOsiedleId={selectedOsiedleId}
+              highlightedListing={highlightedListing}
+            />
             <TileLayer
               attribution="&copy; OpenStreetMap"
               url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -297,26 +371,52 @@ export function RzeszowListingsMap({
                 )
               })}
 
-            {validListings.map((listing) => {
-              const pinStyle = getPinStyle(listing, colorMode, isDark)
+            {regularListings.map((listing) => {
+              const basePinStyle = getPinStyle(listing, colorMode, isDark)
+              const pinStyle = highlightedListing
+                ? {
+                    ...basePinStyle,
+                    fillOpacity: Math.min(basePinStyle.fillOpacity, 0.42),
+                    opacity: 0.6,
+                  }
+                : basePinStyle
               return (
                 <CircleMarker
-                  key={`${listing.id}-${colorMode}-${isDark ? 'd' : 'l'}`}
+                  key={`${listing.id}-${colorMode}-${isDark ? 'd' : 'l'}-${highlightedListing ? 'dim' : 'full'}`}
                   center={[Number(listing.lat), Number(listing.lon)]}
                   pathOptions={pinStyle}
                   radius={pinStyle.radius}
                 >
-                  <Popup minWidth={255} maxWidth={290}>
+                  <Popup minWidth={240} maxWidth={290}>
                     <ListingMapPopup listing={listing} />
                   </Popup>
                 </CircleMarker>
               )
             })}
+
+            {highlightedListing ? (
+              <Marker
+                key={`highlight-${highlightedListing.id}`}
+                position={[Number(highlightedListing.lat), Number(highlightedListing.lon)]}
+                icon={beaconIcon}
+                zIndexOffset={1000}
+              >
+                <Popup minWidth={240} maxWidth={290}>
+                  <ListingMapPopup listing={highlightedListing} />
+                </Popup>
+              </Marker>
+            ) : null}
           </MapContainer>
         </div>
       </LoadingOverlay>
 
       <div className="arn-map-legend" aria-label={t('map.colorModeAria')}>
+        {highlightedListing ? (
+          <span className="arn-map-legend-item arn-map-legend-item--focus">
+            <span className="arn-map-focus-dot" aria-hidden="true" />
+            <span>{t('map.legendHighlighted')}</span>
+          </span>
+        ) : null}
         {legendItems.map((item) => (
           <span key={item.key} className="arn-map-legend-item">
             <span

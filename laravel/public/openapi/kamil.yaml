@@ -31,6 +31,11 @@ components:
           type: string
           format: email
           example: user@analityk.pl
+        telefon:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '+48 602 345 678'
         rola:
           type: string
           enum: [user, admin]
@@ -51,6 +56,11 @@ components:
           type: string
           format: email
           example: user@analityk.pl
+        telefon:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '+48 602 345 678'
         rola:
           type: string
           enum: [user, admin]
@@ -93,6 +103,11 @@ components:
           format: email
           maxLength: 255
           example: jan.nowak@example.com
+        telefon:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '+48 600 123 456'
         password:
           type: string
           format: password
@@ -405,6 +420,11 @@ paths:
                   format: email
                   maxLength: 255
                   example: user@analityk.pl
+                telefon:
+                  type: string
+                  nullable: true
+                  maxLength: 30
+                  example: '+48 602 345 678'
                 current_password:
                   type: string
                   format: password
@@ -465,6 +485,11 @@ paths:
                   format: email
                   maxLength: 255
                   example: user@analityk.pl
+                telefon:
+                  type: string
+                  nullable: true
+                  maxLength: 30
+                  example: '+48 602 345 678'
                 current_password:
                   type: string
                   format: password

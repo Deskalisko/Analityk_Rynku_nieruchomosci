@@ -3,6 +3,7 @@ import { fetchOgloszenia } from '../../api/endpoints'
 export const RZESZOW_CENTER = [50.035, 22.003]
 export const DEFAULT_MAP_ZOOM = 12
 export const DISTRICT_FOCUS_ZOOM = 14
+export const LISTING_FOCUS_ZOOM = 15
 
 export const MAP_COLOR_MODES = ['cena', 'klaster', 'dbscan']
 

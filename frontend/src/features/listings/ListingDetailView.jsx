@@ -1,15 +1,18 @@
 import {
   AlertTriangle,
   ArrowLeft,
-  Building2,
   Calendar,
+  Check,
+  Copy,
+  Mail,
   MapPin,
   Pencil,
+  Phone,
   Sparkles,
   Trash2,
   User,
 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { deleteOgloszenie, fetchOgloszenieById } from '../../api/endpoints'
 import { Badge, ClusterBadge } from '../../components/ui/Badge'
@@ -27,6 +30,7 @@ import {
   formatPricePerM2,
   formatRentPerM2,
 } from '../../utils/formatters'
+import { ListingGallery } from './ListingGallery'
 import { computeAiDiff, extractFcmBars } from './listingFilters'
 
 function isCanceledError(err) {
@@ -55,6 +59,112 @@ function DetailSkeleton() {
   )
 }
 
+function SellerContactCard({ offer }) {
+  const { t } = useLanguage()
+  const [revealed, setRevealed] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
+
+  const sellerName = offer.kontakt?.imie || offer.uzytkownik?.name || t('listingDetail.contact.defaultSeller')
+  const phone = offer.kontakt?.telefon || offer.telefon_kontaktowy || null
+  const email = offer.kontakt?.email || null
+  const hasContact = Boolean(phone || email)
+  const telHref = phone ? `tel:${phone.replace(/[^0-9+]/g, '')}` : ''
+  const mailHref = email
+    ? `mailto:${email}?subject=${encodeURIComponent(`${t('listingDetail.contact.mailSubject')}: ${offer.tytul}`)}`
+    : ''
+
+  async function handleCopyPhone() {
+    if (!phone || !navigator.clipboard) {
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(phone)
+      setCopied(true)
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopied(false)
+        copyTimerRef.current = null
+      }, 2000)
+    } catch {
+      // Brak dostepu do schowka
+    }
+  }
+
+  return (
+    <Card
+      className="arn-contact-card"
+      title={t('listingDetail.contact.title')}
+      subtitle={sellerName}
+    >
+      {!revealed ? (
+        <div className="arn-contact-hidden">
+          <p className="arn-field-hint">{t('listingDetail.contact.hiddenHint')}</p>
+          <Button variant="primary" size="sm" onClick={() => setRevealed(true)}>
+            <Phone size={15} aria-hidden="true" />
+            {t('listingDetail.contact.revealBtn')}
+          </Button>
+        </div>
+      ) : !hasContact ? (
+        <p className="arn-field-hint">{t('listingDetail.contact.unavailable')}</p>
+      ) : (
+        <div className="arn-contact-revealed">
+          {phone ? (
+            <div className="arn-contact-row">
+              <div className="arn-contact-value-group">
+                <span className="arn-contact-label">{t('listingDetail.contact.phoneLabel')}</span>
+                <a href={telHref} className="arn-contact-link mono">
+                  <Phone size={15} aria-hidden="true" />
+                  {phone}
+                </a>
+              </div>
+              <Button variant="secondary" size="sm" onClick={handleCopyPhone}>
+                {copied ? (
+                  <>
+                    <Check size={14} aria-hidden="true" />
+                    {t('listingDetail.contact.copied')}
+                  </>
+                ) : (
+                  <>
+                    <Copy size={14} aria-hidden="true" />
+                    {t('listingDetail.contact.copyBtn')}
+                  </>
+                )}
+              </Button>
+            </div>
+          ) : null}
+
+          {email ? (
+            <div className="arn-contact-row">
+              <div className="arn-contact-value-group">
+                <span className="arn-contact-label">{t('listingDetail.contact.emailLabel')}</span>
+                <a href={mailHref} className="arn-contact-link">
+                  <Mail size={15} aria-hidden="true" />
+                  {email}
+                </a>
+              </div>
+              <a href={mailHref} className="arn-btn arn-btn--secondary arn-btn--sm">
+                <Mail size={14} aria-hidden="true" />
+                {t('listingDetail.contact.sendEmailBtn')}
+              </a>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </Card>
+  )
+}
+
 export function ListingDetailView() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -65,7 +175,6 @@ export function ListingDetailView() {
     offer: null,
     error: null,
   })
-  const [failedImageUrl, setFailedImageUrl] = useState(null)
   const [reloadTick, setReloadTick] = useState(0)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -116,8 +225,11 @@ export function ListingDetailView() {
 
   const offer = state.offer
   const canManage = Boolean(user && (isAdmin || user.id === offer.uzytkownik_id))
-  const imageUrl = offer.obrazek_url || null
-  const showImage = Boolean(imageUrl) && failedImageUrl !== imageUrl
+  const galleryImages = Array.isArray(offer.galeria_urls) && offer.galeria_urls.length > 0
+    ? offer.galeria_urls
+    : offer.obrazek_url
+      ? [offer.obrazek_url]
+      : []
 
   async function handleDeleteOffer() {
     setDeleting(true)
@@ -156,7 +268,11 @@ export function ListingDetailView() {
           {t('listingDetail.backBtn')}
         </Button>
         {offer.osiedle?.id ? (
-          <Button variant="ghost" size="sm" to={`/mapa?osiedle_id=${offer.osiedle.id}`}>
+          <Button
+            variant="ghost"
+            size="sm"
+            to={`/mapa?osiedle_id=${offer.osiedle.id}&oferta_id=${offer.id}`}
+          >
             <MapPin size={15} aria-hidden="true" />
             {t('listingDetail.showDistrictOnMap')}
           </Button>
@@ -210,21 +326,7 @@ export function ListingDetailView() {
 
       <div className="arn-detail-grid">
         <Card className="arn-detail-media-card">
-          <div className="arn-detail-media">
-            {showImage ? (
-              <img
-                src={imageUrl}
-                alt={offer.tytul}
-                className="arn-detail-img"
-                onError={() => setFailedImageUrl(imageUrl)}
-              />
-            ) : (
-              <div className="arn-listing-placeholder arn-detail-placeholder">
-                <Building2 size={40} aria-hidden="true" />
-                <span>{t('listings.noImage')}</span>
-              </div>
-            )}
-          </div>
+          <ListingGallery key={offer.id} images={galleryImages} title={offer.tytul} />
         </Card>
 
         <Card className="arn-detail-summary-card">
@@ -434,13 +536,17 @@ export function ListingDetailView() {
         </Card>
       </div>
 
-      <Card title={t('listingDetail.descriptionTitle')}>
-        <p className="arn-detail-description">
-          {offer.opis && offer.opis.trim() !== ''
-            ? offer.opis
-            : t('listingDetail.noDescription')}
-        </p>
-      </Card>
+      <div className="arn-detail-description-grid">
+        <Card title={t('listingDetail.descriptionTitle')}>
+          <p className="arn-detail-description">
+            {offer.opis && offer.opis.trim() !== ''
+              ? offer.opis
+              : t('listingDetail.noDescription')}
+          </p>
+        </Card>
+
+        <SellerContactCard key={offer.id} offer={offer} />
+      </div>
     </div>
   )
 }

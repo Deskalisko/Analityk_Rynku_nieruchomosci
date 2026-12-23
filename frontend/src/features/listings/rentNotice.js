@@ -92,6 +92,8 @@ export function buildListingPayload({
     spoldzielnia_id: values.spoldzielnia_id ? Number(values.spoldzielnia_id) : null,
     tytul: values.tytul.trim(),
     opis: values.opis.trim() || null,
+    telefon_kontaktowy: values.telefon_kontaktowy?.trim() || null,
+    zapisz_telefon_w_profilu: Boolean(values.zapisz_telefon_w_profilu),
     cena: parseOptionalNumber(values.cena),
     metraz: parseOptionalNumber(values.metraz),
     liczba_pokoi: parseOptionalNumber(values.liczba_pokoi),
@@ -112,12 +114,18 @@ export function buildListingPayload({
     }
 
     Object.entries(fields).forEach(([key, value]) => {
-      if (key === 'aktywne') {
+      if (key === 'aktywne' || key === 'zapisz_telefon_w_profilu') {
         formData.append(key, value ? '1' : '0')
         return
       }
       if (value === null || value === undefined || value === '') {
-        if (isEdit || key === 'spoldzielnia_id' || key === 'czynsz' || key === 'opis') {
+        if (
+          isEdit
+          || key === 'spoldzielnia_id'
+          || key === 'czynsz'
+          || key === 'opis'
+          || key === 'telefon_kontaktowy'
+        ) {
           formData.append(key, '')
         }
         return

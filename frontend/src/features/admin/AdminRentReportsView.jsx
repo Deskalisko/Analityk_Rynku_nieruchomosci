@@ -1,5 +1,5 @@
-import { Check, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Check, ChevronDown, ChevronUp, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import {
   approveZgloszenieCzynszu,
   fetchSpoldzielnie,
@@ -36,6 +36,8 @@ function isCanceledError(err) {
 
 export function AdminRentReportsView() {
   const { t, lang } = useLanguage()
+  const filterPanelId = useId()
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [filters, setFilters] = useState(DEFAULT_RENT_FILTERS)
   const [searchDraft, setSearchDraft] = useState('')
   const [spoldzielnie, setSpoldzielnie] = useState([])
@@ -441,27 +443,51 @@ export function AdminRentReportsView() {
       )}
 
       <Card
+        className={`arn-filters-card ${filtersOpen ? 'is-open' : 'is-collapsed'}`.trim()}
         title={
           <span className="arn-filters-title">
             <SlidersHorizontal size={17} aria-hidden="true" />
             {t('adminRent.filtersTitle')}
+            {activeFilterCount > 0 ? (
+              <span className="arn-badge arn-badge--accent mono">
+                {activeFilterCount}
+              </span>
+            ) : null}
           </span>
         }
         action={
-          meta?.total !== undefined && meta?.total !== null ? (
-            <span className="arn-badge arn-badge--accent mono">
-              {meta.total} {t('adminRent.recordsUnit')}
-            </span>
-          ) : null
+          <div className="arn-filters-head-actions">
+            {meta?.total !== undefined && meta?.total !== null ? (
+              <span className="arn-badge arn-badge--neutral mono">
+                {meta.total} {t('adminRent.recordsUnit')}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              className={`arn-filters-toggle-btn ${filtersOpen ? 'is-open' : ''}`.trim()}
+              aria-expanded={filtersOpen}
+              aria-controls={filterPanelId}
+              onClick={() => setFiltersOpen((prev) => !prev)}
+            >
+              <span>{filtersOpen ? t('map.hideFilters') : t('map.showFilters')}</span>
+              {filtersOpen ? (
+                <ChevronUp size={16} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={16} aria-hidden="true" />
+              )}
+            </button>
+          </div>
         }
       >
-        <Form
-          onSubmit={(e) => {
-            e.preventDefault()
-            updateFilters({ q: searchDraft, page: 1 })
-          }}
-          loading={false}
-        >
+        {filtersOpen ? (
+          <div id={filterPanelId} className="arn-filters-panel">
+            <Form
+              onSubmit={(e) => {
+                e.preventDefault()
+                updateFilters({ q: searchDraft, page: 1 })
+              }}
+              loading={false}
+            >
           <div className="arn-filters-stack">
             <ValidationErrors errors={validationErrors} message={validationMessage} />
 
@@ -582,8 +608,10 @@ export function AdminRentReportsView() {
                 </Button>
               </div>
             </div>
-          </div>
+            </div>
         </Form>
+          </div>
+        ) : null}
       </Card>
 
       <Card title={t('adminRent.tableTitle')}>

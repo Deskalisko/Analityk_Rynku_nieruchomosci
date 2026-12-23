@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             SpoldzielnieSeeder::class,
             UzytkownicySeeder::class,
             OgloszeniaSeeder::class,
+            OgloszeniaGaleriaSeeder::class,
             ZgloszeniaCzynszuSeeder::class,
             UlubioneSeeder::class,
         ]);

@@ -44,6 +44,8 @@ import {
 const EMPTY_VALUES = {
   tytul: '',
   opis: '',
+  telefon_kontaktowy: '',
+  zapisz_telefon_w_profilu: false,
   osiedle_id: '',
   spoldzielnia_id: '',
   cena: '',
@@ -83,15 +85,17 @@ export function ListingFormView() {
   const { id } = useParams()
   const isEdit = Boolean(id)
   const navigate = useNavigate()
-  const { user, isAdmin } = useAuth()
+  const { user, token, isAdmin, setSession } = useAuth()
   const { lang, t } = useLanguage()
   const fileInputRef = useRef(null)
+  const userPhoneRef = useRef(user?.telefon || '')
 
   const [osiedla, setOsiedla] = useState([])
   const [spoldzielnie, setSpoldzielnie] = useState([])
   const [values, setValues] = useState(EMPTY_VALUES)
   const [existingImageUrl, setExistingImageUrl] = useState(null)
   const [existingImagePath, setExistingImagePath] = useState(null)
+  const [offerOwnerId, setOfferOwnerId] = useState(null)
   const [imageFile, setImageFile] = useState(null)
   const [imagePreviewUrl, setImagePreviewUrl] = useState(null)
   const [removeExistingImage, setRemoveExistingImage] = useState(false)
@@ -144,9 +148,12 @@ export function ListingFormView() {
             typeof offer.obrazek === 'string' &&
             (offer.obrazek.startsWith('http://') || offer.obrazek.startsWith('https://'))
 
+          setOfferOwnerId(offer.uzytkownik_id ?? null)
           setValues({
             tytul: offer.tytul || '',
             opis: offer.opis || '',
+            telefon_kontaktowy: offer.telefon_kontaktowy || (offer.uzytkownik_id === user?.id ? userPhoneRef.current : '') || '',
+            zapisz_telefon_w_profilu: offer.uzytkownik_id === user?.id && !userPhoneRef.current,
             osiedle_id: offer.osiedle_id ? String(offer.osiedle_id) : '',
             spoldzielnia_id: offer.spoldzielnia_id ? String(offer.spoldzielnia_id) : '',
             cena: offer.cena !== null && offer.cena !== undefined ? String(offer.cena) : '',
@@ -172,6 +179,8 @@ export function ListingFormView() {
           const first = districts[0]
           setValues((prev) => ({
             ...prev,
+            telefon_kontaktowy: prev.telefon_kontaktowy || userPhoneRef.current || '',
+            zapisz_telefon_w_profilu: !userPhoneRef.current,
             osiedle_id: String(first.id),
             lat: first.centrum_lat ? String(Number(first.centrum_lat).toFixed(6)) : '',
             lon: first.centrum_lon ? String(Number(first.centrum_lon).toFixed(6)) : '',
@@ -397,6 +406,18 @@ export function ListingFormView() {
         ? await updateOgloszenie(id, body, { isMultipart })
         : await createOgloszenie(body, { isMultipart })
 
+      const savedPhone = values.telefon_kontaktowy.trim()
+      const isEditingOwnOffer = !isEdit || offerOwnerId === user?.id
+      if (
+        isEditingOwnOffer
+        && savedPhone
+        && values.zapisz_telefon_w_profilu
+        && user
+        && token
+      ) {
+        setSession({ ...user, telefon: savedPhone }, token)
+      }
+
       navigate('/moje-ogloszenia', {
         replace: true,
         state: {
@@ -482,6 +503,31 @@ export function ListingFormView() {
                     </span>
                   ) : null}
                 </div>
+
+                <Input
+                  label={t('listingForm.fields.phone')}
+                  type="tel"
+                  placeholder={t('listingForm.fields.phonePlaceholder')}
+                  hint={t('listingForm.fields.phoneHint')}
+                  value={values.telefon_kontaktowy}
+                  onChange={(e) => updateField('telefon_kontaktowy', e.target.value)}
+                  error={getFieldError(submitError?.errors, 'telefon_kontaktowy', lang)}
+                  autoComplete="tel"
+                />
+
+                {(!isEdit || offerOwnerId === user?.id) && (!user?.telefon || (values.telefon_kontaktowy.trim() && values.telefon_kontaktowy.trim() !== user.telefon)) ? (
+                  <label className="arn-switch-row">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(values.zapisz_telefon_w_profilu)}
+                      onChange={(e) => updateField('zapisz_telefon_w_profilu', e.target.checked)}
+                    />
+                    <span>
+                      <strong>{t('listingForm.fields.savePhoneLabel')}</strong>
+                      <span className="arn-field-hint">{t('listingForm.fields.savePhoneHint')}</span>
+                    </span>
+                  </label>
+                ) : null}
 
                 <label className="arn-switch-row">
                   <input

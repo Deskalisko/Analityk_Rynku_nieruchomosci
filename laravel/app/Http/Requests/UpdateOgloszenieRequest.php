@@ -18,6 +18,8 @@ class UpdateOgloszenieRequest extends FormRequest
             'spoldzielnia_id' => ['sometimes', 'nullable', 'integer', 'exists:spoldzielnie,id'],
             'tytul' => ['sometimes', 'required', 'string', 'min:3', 'max:255'],
             'opis' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'telefon_kontaktowy' => ['sometimes', 'nullable', 'string', 'max:30', 'regex:/^[0-9+\s\-()]{6,30}$/'],
+            'zapisz_telefon_w_profilu' => ['sometimes', 'boolean'],
             'cena' => ['sometimes', 'required', 'numeric', 'gt:0', 'max:100000000'],
             'metraz' => ['sometimes', 'required', 'numeric', 'gt:0', 'max:10000'],
             'liczba_pokoi' => ['sometimes', 'required', 'integer', 'min:1', 'max:20'],

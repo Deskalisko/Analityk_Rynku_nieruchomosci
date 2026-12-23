@@ -16,6 +16,7 @@ class Ogloszenie extends Model
         'spoldzielnia_id',
         'tytul',
         'opis',
+        'telefon_kontaktowy',
         'cena',
         'sugerowana_cena_ai',
         'metraz',
@@ -27,6 +28,7 @@ class Ogloszenie extends Model
         'lon',
         'klastr_id',
         'obrazek',
+        'galeria',
         'aktywne',
     ];
 
@@ -43,6 +45,7 @@ class Ogloszenie extends Model
             'lat' => 'float',
             'lon' => 'float',
             'klastr_id' => 'integer',
+            'galeria' => 'array',
             'aktywne' => 'boolean',
         ];
     }
