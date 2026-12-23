@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Http\Requests\Auth\VerifyTotpRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -205,6 +206,50 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Hasło zostało pomyślnie zmienione. Możesz się teraz zalogować.',
+        ]);
+    }
+
+    /**
+     * #59 Aktualizacja danych profilu zalogowanego użytkownika
+     */
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $newPassword = $request->validated('password');
+
+        if ($newPassword) {
+            $currentPassword = (string) $request->validated('current_password');
+            if (! Hash::check($currentPassword, $user->password)) {
+                return response()->json([
+                    'message' => 'Nieprawidłowe obecne hasło.',
+                    'errors' => [
+                        'current_password' => ['Nieprawidłowe obecne hasło.'],
+                    ],
+                ], 422);
+            }
+        }
+
+        $payload = [
+            'name' => $request->validated('name'),
+            'email' => $request->validated('email'),
+        ];
+
+        if ($newPassword) {
+            $payload['password'] = $newPassword;
+        }
+
+        $user->update($payload);
+
+        return response()->json([
+            'message' => 'Dane konta zostały zaktualizowane.',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'rola' => $user->rola,
+                'totp_enabled' => $user->totp_enabled,
+                'zablokowany' => $user->zablokowany,
+            ],
         ]);
     }
 

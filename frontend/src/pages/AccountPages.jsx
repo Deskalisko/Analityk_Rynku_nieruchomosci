@@ -1,7 +1,7 @@
 import { LoginView } from '../features/auth/LoginView'
 import { ForgotPasswordView, ResetPasswordView } from '../features/auth/PasswordRecoveryViews'
 import { RegisterView } from '../features/auth/RegisterView'
-import { ProfileFeatureView } from '../features/profile/ProfileStarter'
+import { ProfileView } from '../features/profile/ProfileView'
 
 export function LoginPage() {
   return <LoginView />
@@ -20,5 +20,5 @@ export function ResetPasswordPage() {
 }
 
 export function ProfilePage() {
-  return <ProfileFeatureView />
+  return <ProfileView />
 }

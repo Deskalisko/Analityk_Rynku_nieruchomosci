@@ -2007,6 +2007,114 @@ textarea {
   margin-top: 0.25rem;
 }
 
+/* Profil użytkownika i 2FA (#59) */
+.arn-profile-stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.arn-profile-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.arn-profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.arn-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .arn-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.arn-profile-section-divider {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-default);
+  display: grid;
+  gap: 0.25rem;
+}
+
+.arn-profile-section-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.arn-profile-section-hint {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.arn-totp-box {
+  display: grid;
+  gap: 1rem;
+}
+
+.arn-totp-qr-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+}
+
+.arn-totp-qr-frame {
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  border: 1px solid #ddd8ce;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arn-totp-qr-img {
+  display: block;
+  width: 200px;
+  height: 200px;
+}
+
+.arn-totp-secret-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  flex-wrap: wrap;
+}
+
+.arn-totp-secret-value {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  word-break: break-all;
+}
+
+.arn-totp-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
 .arn-auth-meta-row {
   display: flex;
   align-items: center;

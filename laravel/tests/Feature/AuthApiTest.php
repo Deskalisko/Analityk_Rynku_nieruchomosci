@@ -170,4 +170,55 @@ class AuthApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('totp_enabled', false);
     }
+
+    public function test_edycja_danych_konta_i_zmiana_hasla(): void
+    {
+        $user = User::create([
+            'name' => 'Jan Testowy',
+            'email' => 'jan.profil@analityk.pl',
+            'password' => 'Haslo123!',
+            'rola' => 'user',
+            'totp_enabled' => false,
+            'zablokowany' => false,
+        ]);
+
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        $this->withToken($token)
+            ->putJson('/api/user', [
+                'name' => 'Jan Zmieniony',
+                'email' => 'jan.zmieniony@analityk.pl',
+                'rola' => 'admin',
+            ])
+            ->assertOk()
+            ->assertJsonPath('user.name', 'Jan Zmieniony')
+            ->assertJsonPath('user.email', 'jan.zmieniony@analityk.pl')
+            ->assertJsonPath('user.rola', 'user');
+
+        $this->withToken($token)
+            ->putJson('/api/user', [
+                'name' => 'Jan Zmieniony',
+                'email' => 'jan.zmieniony@analityk.pl',
+                'current_password' => 'ZleObecne123!',
+                'password' => 'NoweHaslo123!',
+                'password_confirmation' => 'NoweHaslo123!',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['current_password']);
+
+        $this->withToken($token)
+            ->putJson('/api/user', [
+                'name' => 'Jan Zmieniony',
+                'email' => 'jan.zmieniony@analityk.pl',
+                'current_password' => 'Haslo123!',
+                'password' => 'NoweHaslo123!',
+                'password_confirmation' => 'NoweHaslo123!',
+            ])
+            ->assertOk();
+
+        $this->postJson('/api/auth/login', [
+            'email' => 'jan.zmieniony@analityk.pl',
+            'password' => 'NoweHaslo123!',
+        ])->assertOk();
+    }
 }

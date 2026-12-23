@@ -852,6 +852,35 @@ docker exec analityk_frontend npm run lint
 docker exec analityk_frontend npm run build
 ```
 
+32. **Profil użytkownika, edycja danych i konfiguracja 2FA z kodem QR (`#59`):**
+
+Widok `/profil` umożliwia zalogowanemu użytkownikowi edycję danych konta (imię i nazwisko, e-mail, opcjonalna zmiana hasła z weryfikacją obecnego hasła przez `PUT /api/user`) oraz konfigurację Google Authenticator (TOTP 2FA). Po wygenerowaniu sekretu (`POST /api/auth/totp/setup`) interfejs rysuje lokalnie kod QR do zeskanowania telefonem, pozwala skopiować klucz ręczny i aktywuje 2FA po wpisaniu 6-cyfrowego kodu (`POST /api/auth/totp/enable`). Aktywne 2FA można również wyłączyć po potwierdzeniu bieżącym kodem z aplikacji (`POST /api/auth/totp/disable`).
+
+Widok i wykorzystywane endpointy:
+
+- `http://localhost:5173/profil` — profil użytkownika (wymaga zalogowania, obsługuje PL / EN i oba motywy)
+- `GET /api/user`, `PUT /api/user` — podgląd i aktualizacja danych konta
+- `POST /api/auth/totp/setup`, `POST /api/auth/totp/enable`, `POST /api/auth/totp/disable` — konfiguracja TOTP
+
+Jak sprawdzić:
+
+- Zaloguj się na `/logowanie` (np. nowym kontem albo `user@analityk.pl` / `User123!`) i przejdź do zakładki **Profil**.
+- Zmień imię/nazwisko lub hasło i sprawdź aktualizację sesji w nagłówku.
+- Kliknij **Konfiguruj 2FA (generuj kod QR)**, zeskanuj kod QR w Google Authenticator, potwierdź pierwszym 6-cyfrowym kodem, wyloguj się i sprawdź drugi krok 2FA na `/logowanie`.
+- Sprawdź testy backendowe, lint i build:
+
+```powershell
+docker exec analityk_laravel php artisan test --filter AuthApiTest
+```
+
+```powershell
+docker exec analityk_frontend npm run lint
+```
+
+```powershell
+docker exec analityk_frontend npm run build
+```
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

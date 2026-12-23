@@ -49,6 +49,26 @@ export async function resetPassword(payload) {
   return data
 }
 
+export async function updateCurrentUser(payload) {
+  const { data } = await apiClient.put('/user', payload)
+  return data
+}
+
+export async function setupTotp() {
+  const { data } = await apiClient.post('/auth/totp/setup')
+  return data
+}
+
+export async function enableTotp(payload) {
+  const { data } = await apiClient.post('/auth/totp/enable', payload)
+  return data
+}
+
+export async function disableTotp(payload) {
+  const { data } = await apiClient.post('/auth/totp/disable', payload)
+  return data
+}
+
 export async function logoutUser() {
   const { data } = await apiClient.post('/auth/logout')
   return data

@@ -39,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
+    Route::match(['put', 'patch'], '/user', [AuthController::class, 'updateProfile']);
 
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
