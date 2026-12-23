@@ -19,6 +19,40 @@ export async function fetchOgloszenieById(id, { signal } = {}) {
   return data?.data ?? null
 }
 
+export async function createOgloszenie(payload, { isMultipart = false } = {}) {
+  const config = isMultipart
+    ? { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 30000 }
+    : { timeout: 30000 }
+  const { data } = await apiClient.post('/ogloszenia', payload, config)
+  return data
+}
+
+export async function updateOgloszenie(id, payload, { isMultipart = false } = {}) {
+  if (isMultipart) {
+    const { data } = await apiClient.post(`/ogloszenia/${id}`, payload, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 30000,
+    })
+    return data
+  }
+  const { data } = await apiClient.put(`/ogloszenia/${id}`, payload, { timeout: 30000 })
+  return data
+}
+
+export async function deleteOgloszenie(id) {
+  await apiClient.delete(`/ogloszenia/${id}`)
+}
+
+export async function deleteOgloszenieObrazek(id) {
+  const { data } = await apiClient.delete(`/ogloszenia/${id}/obrazek`)
+  return data
+}
+
+export async function requestAiValuation(payload) {
+  const { data } = await apiClient.post('/wycena', payload, { timeout: 30000 })
+  return data
+}
+
 export async function fetchSpoldzielnie({ signal } = {}) {
   const { data } = await apiClient.get('/spoldzielnie', { signal })
   return data?.data ?? []

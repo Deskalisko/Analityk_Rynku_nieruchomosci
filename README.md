@@ -881,6 +881,30 @@ docker exec analityk_frontend npm run lint
 docker exec analityk_frontend npm run build
 ```
 
+33. **Moje ogłoszenia, formularz z mapą/zdjęciem/AI i sygnalizacja zmiany czynszu (`#57`, `#58`):**
+
+Zalogowany użytkownik może dodawać, edytować, ukrywać i usuwać własne oferty z poziomu `/moje-ogloszenia`. Formularz obsługuje kliknięcie punktu na mapie Leaflet (z obrysami 15 osiedli), przesłanie zdjęcia JPG/PNG/WEBP do 2 MB albo linku `http/https` z podglądem w oryginalnych proporcjach, podpowiedź ceny z AI (`Sugeruj cenę AI`) oraz live porównanie `czynsz / metraż` ze stawką wybranej spółdzielni. Gdy różnica przekracza `0,05 zł/m²`, formularz pokazuje ostrzeżenie przed zapisem, a po zapisie wyświetla numer utworzonego zgłoszenia dla administratora.
+
+Widoki i wykorzystywane endpointy:
+
+- `http://localhost:5173/moje-ogloszenia` — lista własnych ogłoszeń (aktywne i ukryte), filtry i usuwanie z potwierdzeniem inline
+- `http://localhost:5173/moje-ogloszenia/nowe` — dodawanie nowej oferty z mapą, zdjęciem, wyceną AI i kontrolą czynszu
+- `http://localhost:5173/moje-ogloszenia/{id}/edytuj` — edycja istniejącej oferty właściciela lub administratora
+- `POST /api/ogloszenia` — zapis nowej oferty (JSON lub `multipart/form-data` z plikiem)
+- `PUT /api/ogloszenia/{id}` — aktualizacja oferty (przy nowym pliku wysyłane jako `POST` z `_method=PUT`)
+- `DELETE /api/ogloszenia/{id}` — usunięcie oferty i lokalnego zdjęcia
+- `DELETE /api/ogloszenia/{id}/obrazek` — usunięcie samego zdjęcia z oferty
+- `POST /api/wycena` — podpowiedź sugerowanej ceny rynkowej z modelu AI
+
+Jak sprawdzić:
+
+- Zaloguj się jako `user@analityk.pl` / `User123!` na `/logowanie` i otwórz zakładkę **Moje ogłoszenia**.
+- Kliknij **Dodaj ogłoszenie**, kliknij **Opublikuj ogłoszenie** na pustym formularzu i sprawdź błędy walidacji `422` (`noValidate`).
+- Uzupełnij tytuł, wybierz osiedle, wpisz metraż i liczbę pokoi, kliknij punkt na mapie i uruchom **Sugeruj cenę AI**, a potem kliknij **Użyj tej ceny**.
+- Wybierz spółdzielnię (np. `RSM`) i wpisz wyższy czynsz (np. `1200` dla `50 m²`). Sprawdź baner ostrzegający o zgłoszeniu zmiany stawki, a po zapisie sprawdź potwierdzenie z numerem zgłoszenia na `/moje-ogloszenia`.
+- Usuń testową ofertę przyciskiem **Usuń** -> **Potwierdź usunięcie**.
+- Na `/oferty/{id}` sprawdź, że właściciel i administrator widzą przyciski **Edytuj** oraz **Usuń**.
+
 ### Konta startowe w bazie (`UzytkownicySeeder`)
 
 Seeder tworzy w tabeli `uzytkownicy` `9` gotowych kont testowych (z powiązanymi ofertami, ulubionymi i zgłoszeniami czynszu) pod przyszłe logowanie i testy ról w API/React (etapy 3–4):

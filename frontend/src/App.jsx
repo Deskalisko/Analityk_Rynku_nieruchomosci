@@ -58,6 +58,9 @@ const ListingDetailPage = lazy(() =>
 const MyListingsPage = lazy(() =>
   import('./pages/ListingsPages').then((m) => ({ default: m.MyListingsPage }))
 )
+const ListingFormPage = lazy(() =>
+  import('./pages/ListingsPages').then((m) => ({ default: m.ListingFormPage }))
+)
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 )
@@ -96,6 +99,8 @@ function App() {
                     <Route element={<ProtectedRoute />}>
                       <Route path="/profil" element={<ProfilePage />} />
                       <Route path="/moje-ogloszenia" element={<MyListingsPage />} />
+                      <Route path="/moje-ogloszenia/nowe" element={<ListingFormPage />} />
+                      <Route path="/moje-ogloszenia/:id/edytuj" element={<ListingFormPage />} />
                       <Route path="/ulubione" element={<FavoritesPage />} />
                     </Route>
 

@@ -4,17 +4,20 @@ import {
   Building2,
   Calendar,
   MapPin,
+  Pencil,
   Sparkles,
+  Trash2,
   User,
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { fetchOgloszenieById } from '../../api/endpoints'
+import { deleteOgloszenie, fetchOgloszenieById } from '../../api/endpoints'
 import { Badge, ClusterBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { HttpErrorView } from '../../components/ui/HttpErrorView'
 import { Skeleton } from '../../components/ui/Skeleton'
+import { useAuth } from '../../context/useAuth'
 import { useLanguage } from '../../context/useLanguage'
 import {
   formatArea,
@@ -55,6 +58,7 @@ function DetailSkeleton() {
 export function ListingDetailView() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user, isAdmin } = useAuth()
   const { t, lang } = useLanguage()
   const [state, setState] = useState({
     settledKey: '',
@@ -63,6 +67,8 @@ export function ListingDetailView() {
   })
   const [failedImageUrl, setFailedImageUrl] = useState(null)
   const [reloadTick, setReloadTick] = useState(0)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const requestKey = `${id}:${reloadTick}`
   const loading = state.settledKey !== requestKey
 
@@ -109,8 +115,23 @@ export function ListingDetailView() {
   }
 
   const offer = state.offer
+  const canManage = Boolean(user && (isAdmin || user.id === offer.uzytkownik_id))
   const imageUrl = offer.obrazek_url || null
   const showImage = Boolean(imageUrl) && failedImageUrl !== imageUrl
+
+  async function handleDeleteOffer() {
+    setDeleting(true)
+    try {
+      await deleteOgloszenie(offer.id)
+      navigate('/moje-ogloszenia', {
+        replace: true,
+        state: { flash: { kind: 'deleted' } },
+      })
+    } catch (err) {
+      setState((prev) => ({ ...prev, error: err }))
+      setDeleting(false)
+    }
+  }
 
   const rentPerM2 =
     offer.czynsz !== null && offer.czynsz !== undefined && offer.metraz > 0
@@ -143,7 +164,49 @@ export function ListingDetailView() {
         <Button variant="ghost" size="sm" to="/oferty">
           {t('listingDetail.allOffersBtn')}
         </Button>
+        {canManage ? (
+          <div className="arn-detail-owner-actions">
+            <Button
+              variant="secondary"
+              size="sm"
+              to={`/moje-ogloszenia/${offer.id}/edytuj`}
+            >
+              <Pencil size={15} aria-hidden="true" />
+              {t('myListings.editBtn')}
+            </Button>
+            {!confirmDelete ? (
+              <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(true)}>
+                <Trash2 size={15} aria-hidden="true" />
+                {t('myListings.deleteBtn')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
+
+      {confirmDelete && canManage ? (
+        <div className="arn-inline-confirm" role="alert">
+          <span>{t('myListings.deleteConfirmText')}</span>
+          <div className="arn-inline-confirm-actions">
+            <Button
+              variant="danger"
+              size="sm"
+              loading={deleting}
+              onClick={handleDeleteOffer}
+            >
+              {t('myListings.deleteConfirmBtn')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={deleting}
+              onClick={() => setConfirmDelete(false)}
+            >
+              {t('myListings.cancelBtn')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="arn-detail-grid">
         <Card className="arn-detail-media-card">

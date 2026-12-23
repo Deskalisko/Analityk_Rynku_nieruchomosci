@@ -41,8 +41,14 @@ class OgloszenieController extends Controller
 
         $authUser = $request->user('sanctum');
 
-        if ($authUser?->isAdmin() && $request->boolean('wszystkie')) {
-            // Admin z flaga ?wszystkie=1 widzi zarowno aktywne, jak i nieaktywne oferty.
+        if (
+            $request->boolean('wszystkie')
+            && (
+                $authUser?->isAdmin()
+                || (isset($validated['uzytkownik_id']) && $authUser && (int) $validated['uzytkownik_id'] === $authUser->id)
+            )
+        ) {
+            // Admin lub wlasciciel pytajacy o wlasne oferty widzi aktywne i nieaktywne.
         } elseif (
             array_key_exists('aktywne', $validated)
             && $validated['aktywne'] !== null
@@ -194,43 +200,6 @@ class OgloszenieController extends Controller
         }
 
         $ogloszenie = Ogloszenie::create($dane);
-        $przeliczWycene = $ogloszenie->sugerowana_cena_ai === null
-            || count(array_intersect(array_keys($dane), ['osiedle_id', 'metraz', 'liczba_pokoi', 'czynsz'])) > 0;
-        $przeliczKlaster = $ogloszenie->klastr_id === null
-            || count(array_intersect(array_keys($dane), ['cena', 'metraz', 'liczba_pokoi', 'czynsz'])) > 0;
-
-        $czynszPo = $ogloszenie->czynsz !== null ? (float) $ogloszenie->czynsz : null;
-
-        if ($przeliczWycene) {
-            $osiedleNazwa = $ogloszenie->osiedle?->nazwa ?? Osiedle::find($ogloszenie->osiedle_id)?->nazwa;
-            if ($osiedleNazwa) {
-                $wycenaAi = $this->aiWycena->wycenBezpiecznie(
-                    metraz: (float) $ogloszenie->metraz,
-                    liczbaPokoi: (int) $ogloszenie->liczba_pokoi,
-                    osiedleNazwa: $osiedleNazwa,
-                    czynsz: $czynszPo,
-                );
-                if ($wycenaAi !== null && isset($wycenaAi['sugerowana_cena'])) {
-                    $ogloszenie->sugerowana_cena_ai = (float) $wycenaAi['sugerowana_cena'];
-                }
-            }
-        }
-
-        if ($przeliczKlaster) {
-            $klasterAi = $this->aiWycena->przypiszKlasterBezpiecznie(
-                metraz: (float) $ogloszenie->metraz,
-                cena: (float) $ogloszenie->cena,
-                liczbaPokoi: (int) $ogloszenie->liczba_pokoi,
-                czynsz: $czynszPo,
-            );
-            if ($klasterAi !== null && array_key_exists('klastr_id', $klasterAi) && $klasterAi['klastr_id'] !== null) {
-                $ogloszenie->klastr_id = (int) $klasterAi['klastr_id'];
-            }
-        }
-
-        if ($ogloszenie->isDirty()) {
-            $ogloszenie->save();
-        }
 
         $wykrycie = $this->wykrywanieCzynszu->sprawdzIZglos($ogloszenie, $request->user()->id);
 
